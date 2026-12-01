@@ -1270,4 +1270,358 @@ Para adaptar el código que muestra el análisis de autocorrelación y estaciona
 
 
 
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+para qué quiero en machine learning descomponer una serie temporal con seasonal_decompose.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Usar seasonal_decompose en machine learning sirve para separar una serie temporal en tendencia, estacionalidad y residuo (ruido), lo que facilita entender los datos, crear mejores variables (feature engineering) y entrenar modelos más precisos. [1] (https://www.youtube.com/watch?v=g76KO0ctsus), [2] (https://www.datacamp.com/es/tutorial/time-series-decomposition), [3] (https://www.youtube.com/shorts/BZ6cAT2zkE8)
+
+Usos principales en machine learning
+
+• Ingeniería de características (feature engineering): Puedes usar la tendencia y la estacionalidad extraídas como variables de entrada adicionales para modelos tabulares o de machine learning (como XGBoost, LightGBM o regresión). [1] (https://www.youtube.com/watch?v=g76KO0ctsus)
+• Modelado por componentes: Permite predecir cada parte por separado (por ejemplo, proyectar la tendencia y el residuo con distintos modelos) y luego volver a combinarlas según el enfoque elegido (aditivo o multiplicativo). [1] (https://bigdatastack.dev/profesion/ciencia-datos/entrenamiento/series-temporales/descomponer-una-serie-tendencia-estacionalidad-ruido), [2] (https://www.datacamp.com/es/tutorial/time-series-decomposition)
+• Detección de anomalías: El componente residual aísla la variación no explicada por la tendencia ni la estacionalidad, ayudando a detectar picos o caídas atípicas. [1] (https://es.linkedin.com/posts/naren-castellon-1541b8101_la-descomposici%C3%B3n-estacional-seasonal-decompose-activity-7154153036003557377-r_-K), [2] (https://www.datacamp.com/es/tutorial/time-series-decomposition)
+• Exploración y elección de modelo: Ayuda a comprobar si la estacionalidad es constante (modelo aditivo) o crece con la serie (modelo multiplicativo), y a decidir si necesitas modelos estacionales o desestacionalizar los datos. [1] (https://www.datacamp.com/es/tutorial/time-series-decomposition), [2] (https://bigdatastack.dev/profesion/ciencia-datos/entrenamiento/series-temporales/descomponer-una-serie-tendencia-estacionalidad-ruido)
+
+Limitación clave a tener en cuenta
+
+La descomposición clásica con seasonal_decompose usa medias móviles, por lo que deja valores faltantes (NaN) al principio y al final de la serie y puede suavizar cambios bruscos. Además, al calcularse sobre la serie histórica, debes vigilar que no haya fuga de datos (data leakage) si la usas dentro de un flujo de predicción. Para series más flexibles o sin esos huecos, suele evaluarse también STL. [1] (https://www.youtube.com/watch?v=g76KO0ctsus), [2] (https://www.datacamp.com/es/tutorial/time-series-decomposition)
+Si quieres profundizar en el concepto y los métodos, puedes revisar la guía de DataCamp sobre descomposición de series temporales. [1] (https://www.datacamp.com/es/tutorial/time-series-decomposition)
+Si me cuentas qué modelo vas a usar (por ejemplo, XGBoost, LSTM o un modelo estadístico) y la frecuencia de tus datos (diaria, semanal, mensual), te indico cómo aplicarlo sin fuga de datos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para entender mejor cuál es la utilidad de descomponer la serie. Explica que aislar la tendencia y la estacionalidad y mostrar el componente residual ayuda a detectar las anomalías o valores atípicos o si la estacionalidad es constante (modelo aditivo) o crece con la serie (modelo multiplicativo). Aunque entiendo que el uso de esta herramienta es para el EDA, algunas utilidades que se expresan en la respuesta parecen indicar que esta herramienta se puede utilizar en el preprocesamiento, además de que al indicar que puede sufrir fuga de datos parece indicar con más certeza su uso en el preprocesamiento, habría que aclarar esta duda.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+lo que me estás diciendo es para el EDA o para preprocesamiento?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sirve para ambas etapas, pero en machine learning suele encajar mucho mejor en el EDA que en el preprocesamiento para producción.
+
+En el EDA (Análisis Exploratorio de Datos)
+
+Aquí es donde seasonal_decompose brilla de verdad porque no necesitas preocuparte por datos futuros:
+• Entender la estructura: Ves de un vistazo si hay tendencia real, qué tan fuerte es la estacionalidad y cuánto ruido existe.
+• Elegir transformaciones: Te confirma si la serie es aditiva o multiplicativa (por ejemplo, si conviene aplicar un logaritmo antes de entrenar).
+• Detectar anomalías: Identificas fechas raras mirando el componente residual.
+
+En el Preprocesamiento (Feature Engineering)
+
+Se puede usar para alimentar un modelo, pero con mucho cuidado:
+• El problema de la fuga de datos (data leakage): Como seasonal_decompose usa medias móviles centradas (mira tanto hacia el pasado como hacia el futuro), si lo aplicas a todo el dataset antes de entrenar, el modelo recibe información del futuro.
+• Valores nulos (NaN): Deja huecos al inicio y al final de la serie justo donde necesitas predecir.
+• Alternativas mejores para preprocesamiento: En lugar de usar seasonal_decompose directo como variable de entrada, en machine learning se prefiere crear variables de calendario (mes, día de la semana), rezagos (lags), medias móviles hacia atrás (rolling) o usar métodos como STL dentro de una ventana deslizante estricta.
+En resumen: úsalo sin miedo en el EDA para diagnosticar tu serie, y evítalo como paso directo en el pipeline de entrenamiento salvo que controles muy bien las ventanas temporales.
+Si estás preparando tu pipeline de entrenamiento, dime:
+• Qué tipo de modelo estás entrenando (árboles, redes neuronales, regresión)
+• Cuál es tu horizonte de predicción (a cuántos pasos hacia el futuro quieres predecir)
+Así te digo qué variables te conviene generar en lugar de usar seasonal_decompose.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con esta consulta queda todo mucho más claro. Su uso principal es para entender la estructura junto a sus anomalías y confirmar si la serie es aditiva o multiplicativa. En la parte de preprocesamiento se recomienda el uso de lags sobre descomposición de la serie, que es lo que se hace en la asignatura, confirmando que esta herramienta se va a usar en el EDA en la práctica.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+describe para qué sirve cada uno de los 3 componentes.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Cada uno de los tres componentes en los que seasonal_decompose divide tu serie temporal cumple un rol específico tanto para entender el negocio como para preparar los datos para el algoritmo:
+
+1. Tendencia (Trend)
+
+Representa la dirección general y suave de los datos a largo plazo (si suben, bajan o se mantienen estables), ignorando los altibajos diarios o semanales.
+• Para el análisis: Te muestra el crecimiento o declive real de tu fenómeno (por ejemplo, si una tienda gana clientes año tras año más allá de las campañas navideñas).
+• Para Machine Learning:
+	• Extrapolación: Muchos modelos basados en árboles (como XGBoost o Random Forest) no saben predecir valores más altos o más bajos que los que vieron en el entrenamiento. Aislar la tendencia te permite modelarla por separado (por ejemplo, con una regresión lineal) y luego sumarla a las predicciones del modelo.
+	• Diferenciación: Te indica cuántas veces debes diferenciar la serie (diff()) para volverla estacionaria antes de usar modelos como ARIMA.
+
+2. Estacionalidad (Seasonal)
+
+Captura los patrones repetitivos y predecibles que ocurren en intervalos de tiempo fijos y conocidos (cada 24 horas, cada 7 días, cada 12 meses).
+• Para el análisis: Te ayuda a identificar ciclos naturales (por ejemplo, picos de tráfico web los lunes o aumento en el consumo eléctrico en verano e invierno).
+• Para Machine Learning:
+	• Creación de lags exactos: Si la estacionalidad se repite cada 7 días, sabes que debes crear variables con el valor de hace 7, 14 y 21 días (lag_7, lag_14).
+	• Codificación cíclica: Te confirma la utilidad de crear variables de calendario o transformaciones trigonométricas (seno y coseno de la hora, día o mes) para que el algoritmo entienda la cercanía entre el final de un ciclo y el inicio del siguiente.
+
+3. Residuo (Residual o Noise)
+
+Es lo que sobra después de restar (o dividir) la tendencia y la estacionalidad de la serie original. Representa las fluctuaciones irregulares, aleatorias o inexplicables por el calendario.
+• Para el análisis: Funciona como un detector de eventos extraordinarios (huelgas, fallos técnicos, campañas virales o festivos móviles como Semana Santa).
+• Para Machine Learning:
+	• Limpieza de outliers: Si entrenas un modelo con datos que tienen picos extremos por errores de medición, aprenderá mal. Analizar el residuo te permite detectar y corregir esos valores atípicos sin confundirlos con un pico estacional normal.
+	• Evaluación del límite predictivo: Si el residuo es puro ruido blanco (completamente aleatorio sin patrón), significa que ya extrajiste toda la información posible del pasado de la serie. Si aún ves patrones en el residuo, tu modelo necesita variables externas (como el clima, precios o inversión en marketing) para explicar esas variaciones.
+
+Resumen práctico
+
+
+Componente	¿Qué responde?	Uso principal en ML
+Tendencia	¿Hacia dónde vamos a largo plazo?	Detectar no-estacionariedad y ayudar a modelos de árboles a extrapolar.
+Estacionalidad	¿Qué se repite siempre en las mismas fechas?	Elegir los lags correctos y crear variables de calendario.
+Residuo	¿Qué pasó fuera de lo normal?	Limpiar anomalías y saber si faltan variables externas.
+
+¿Te gustaría ver un ejemplo en código Python de cómo extraer estos componentes o cómo usarlos para entrenar un modelo específico (como XGBoost o SARIMA)?
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para añadir un pequeño comentario en la memoria o el notebook explicando cada uno, aunque incluye explicación extra que se agradece sobre la utilidad de cada uno. Para la tendencia explica que servirá para saber cuántas veces aplicar diff() si se llega a aplicar en la práctica. En estacionalidad servirá para confirmar los lags de 7 en el preprocesamiento, aunque en la práctica ya se pida. Explica que si se ve un patrón claro en el ruido es que se necesitan variables exógenas para capturarlo.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+demanda_dec = seasonal_decompose(demanda_vis, model='additive', period=7) fig =
+demanda_dec.plot() fig.set_size_inches((16, 12)) fig.tight_layout()
+
+fig.savefig(FIG_DIR / "eda_descomposicion_semanal.png", bbox_inches="tight")
+plt.show()
+
+No consigo ver la estacionalidad bien, hazme un código para mostrar el gráfico de la estacionalidad en un mes, mayo de 2022 por ejemplo
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+# %%
+# Extraer la serie de la estacionalidad semanal de la descomposición
+serie_estacional = demanda_dec.seasonal
+
+# Seleccionar el zoom para mayo de 2022
+zoom_estacional = serie_estacional['2022-05-01':'2022-05-31']
+
+fig, ax = plt.subplots(figsize=(14, 4.5))
+
+# Línea principal con marcadores para ver cada día
+zoom_estacional.plot(ax=ax, color=AZUL, lw=1.8, marker='o', ms=5, label='Estacionalidad semanal')
+
+# Línea de referencia en cero
+ax.axhline(0, color=GRIS, linestyle='--', lw=1)
+
+# Sombrear los fines de semana (sábados y domingos) para ver el patrón visualmente
+for fecha in zoom_estacional.index:
+    if fecha.dayofweek >= 5:  # Sábado (5) y Domingo (6)
+        ax.axvspan(fecha - pd.Timedelta(hours=12), fecha + pd.Timedelta(hours=12), 
+                   color=GRIS, alpha=0.15, lw=0)
+
+ax.set_title("Zoom de la componente estacional semanal (Mayo de 2022)\n(En gris: fines de semana)")
+ax.set_ylabel("Desviación frente a la tendencia (MW)")
+ax.set_xlabel("Fecha")
+ax.legend(frameon=False, loc="upper right")
+
+fig.tight_layout()
+fig.savefig(FIG_DIR / "eda_zoom_estacionalidad_mayo2022.png", bbox_inches="tight")
+plt.show()
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La estacionalidad no se puede ver si realmente es cada 7 días. Aunque se intuye que sí, debería de confirmarse haciendo un zoom. La IA lo resuelve, aunque añade complejidad innecesaria, aunque es útil para saber cuándo inicia una semana sin tener que consultar el día que era un día numérico en mayo de 2022.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en qué influye elegir un modelo aditivo o multiplicativo?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Elegir entre un modelo aditivo o multiplicativo define cómo se combinan la tendencia, la estacionalidad y los residuos y determina si las variaciones estacionales mantienen un tamaño fijo o crecen proporcionalmente al nivel de la serie.
+
+Diferencia matemática y visual
+
+
+Aspecto	Modelo Aditivo (additive)	Modelo Multiplicativo (multiplicative)
+Fórmula	\(Y_t = T_t + S_t + R_t\)	\(Y_t = T_t \times S_t \times R_t\)
+Amplitud estacional	Constante en el tiempo (no depende de la tendencia).	Proporcional a la tendencia (se ensancha o estrecha con ella).
+Unidades de \(S_{t}\) y \(R_{t}\)	Las mismas unidades que la serie original (ej. +200 ventas).	Factores o porcentajes alrededor de 1 (ej. 1.20 = +20 %).
+Restricción de datos	Admite valores positivos, cero y negativos.	Requiere valores estrictamente positivos (\(Y_t > 0\)).
+
+
+En qué influye en la práctica (Machine Learning)
+
+• Calidad de los residuos: Si usas un modelo aditivo en una serie donde los picos crecen con el tiempo, los residuos conservarán un patrón en forma de embudo en lugar de ser ruido aleatorio.
+• Interpretación de la estacionalidad: En el aditivo lees un cambio absoluto (ej. «en diciembre suben 500 unidades»); en el multiplicativo lees un cambio relativo (ej. «en diciembre suben un 30 % respecto a la tendencia»).
+• Reconstrucción de predicciones: Si predices cada componente por separado, deberás sumarlos (aditivo) o multiplicarlos (multiplicativo) para volver a la escala original.
+• Transformación logarítmica: Aplicar \(\log(Y_t)\) convierte un modelo multiplicativo en aditivo (\(\log Y_t = \log T_t + \log S_t + \log R_t\)), un truco muy habitual antes de entrenar modelos lineales o basados en árboles.
+
+Regla rápida para elegir
+
+1. Grafica la serie original.
+2. Si la altura de las ondas estacionales se mantiene estable aunque la serie suba o baje, usa aditivo.
+3. Si las ondas se hacen cada vez más grandes a medida que sube la tendencia (típico en ventas, tráfico web o demanda económica), usa multiplicativo (o transforma con logaritmo y usa aditivo).
+Si compartes una gráfica de tu serie o me describes qué variable estás midiendo y si contiene ceros o valores negativos, te ayudo a confirmar cuál de los dos enfoques encaja mejor.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para entender mejor la importancia de la elección del tipo de modelo y cómo reconocer el modelo que se debe elegir. Sin embargo, al analizar la gráfica de la serie original parece seguir un modelo aditivo, pero no veo un resultado tan claro, por lo que necesito una forma mejor de decidirlo.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+hay alguna forma de medirlo? es que he hecho:
+
+demanda_dec = seasonal_decompose(demanda_vis, model='additive', period=7)
+fig = demanda_dec.plot()
+fig.set_size_inches((16, 12))
+fig.tight_layout()
+
+fig.savefig(FIG_DIR / "eda_descomposicion_semanal.png", bbox_inches="tight")
+plt.show()
+
+Y me gustaría ver si sería mejor con multiplicative o no.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, puedes medirlo numéricamente comparando los residuos (resid) de ambas descomposiciones para ver cuál deja menos estructura sin explicar y una varianza más constante.
+
+Código para medir cuál es mejor
+
+Como el residuo aditivo está en megavatios (ej. -500 MW) y el multiplicativo es un ratio alrededor de 1.0 (ej. 0.98), primero debes llevarlos a la misma escala reconstruyendo el error en MW, y luego evaluar tres criterios objetivos:
+python
+import numpy as np
+from statsmodels.stats.diagnostic import acorr_ljungbox
+from statsmodels.tsa.seasonal import seasonal_decompose
+
+dec_add = seasonal_decompose(demanda_vis, model="additive", period=7)
+dec_mul = seasonal_decompose(demanda_vis, model="multiplicative", period=7)
+
+# 1. Error en escala original (MW) para comparar ambos de forma justa
+err_add = dec_add.resid.dropna()
+err_mul = (
+    demanda_vis - (dec_mul.trend * dec_mul.seasonal)
+).dropna()  # o dec_mul.trend * dec_mul.seasonal * (dec_mul.resid - 1)
+
+# 2. Desviación estándar del error (menor = mejor ajuste)
+print(f"Std error Aditivo:        {err_add.std():.2f} MW")
+print(f"Std error Multiplicativo: {err_mul.std():.2f} MW")
+
+# 3. Autocorrelación restante en el lag 7 (menor en valor absoluto = mejor limpieza semanal)
+print(
+    f"Autocorr lag 7 Aditivo:        {dec_add.resid.dropna().autocorr(lag=7):.4f}"
+)
+print(
+    f"Autocorr lag 7 Multiplicativo: {dec_mul.resid.dropna().autocorr(lag=7):.4f}"
+)
+
+# 4. Homocedasticidad: correlación entre la tendencia y el tamaño del error absoluto
+# (cerca de 0 = el error no crece cuando sube la demanda)
+corr_add = dec_add.trend.dropna().corr(err_add.abs())
+corr_mul = dec_mul.trend.dropna().corr(err_mul.abs())
+print(f"Corr(|error|, tendencia) Aditivo:        {corr_add:.4f}")
+print(f"Corr(|error|, tendencia) Multiplicativo: {corr_mul:.4f}")
+Usa el código con precaución.
+
+Cómo interpretar los números
+
+• Std error más bajo: Indica qué descomposición explica mejor la serie dejando menos residuo sobrante.
+• Autocorr lag 7 más cercana a 0: Mide si aún queda rastro de patrón semanal sin capturar dentro de los residuos.
+• Corr(|error|, tendencia) más cercana a 0: Es la prueba definitiva entre aditivo y multiplicativo; si en el aditivo sale positiva (por ejemplo > 0.15) y en el multiplicativo baja hacia 0, confirma numéricamente que la amplitud depende del nivel de demanda.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La IA entrega una forma objetiva para decidir entre el modelo aditivo y el multiplicativo en lugar de basar la decisión únicamente en la inspección visual de la gráfica. Es destacable que la IA se acuerda de corregir el modelo multiplicativo, que va en porcentaje, y lo transforma a MW poder comparar ambos modelos de forma justa. Los tres criterios propuestos proporcionan una base sólida para justificar la elección final correctamente.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en qué me debo fijar en el test estadístico ADF?
+result = adfuller(demanda_vis)
+print('Estadístico ADF : %f' % result[0])
+print('p-value: %f' % result[1])
+print('Valores críticos:')
+for key, value in result[4].items():
+    print('\t%s: %.3f' % (key, value))
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para saber si tu serie temporal (demanda_vis) es estacionaria usando el test de Dickey-Fuller Aumentado (ADF), debes fijarte principalmente en el p-value (valor p) y, de forma complementaria, comparar el Estadístico ADF con los Valores críticos.
+Aquí tienes la regla rápida para interpretar los resultados de tu código:
+
+1. El p-value (result[1]) — La forma más directa
+
+El test parte de la hipótesis nula (\(H_{0}\)) de que la serie no es estacionaria (tiene una raíz unitaria).
+• Si el p-value \(\le 0.05\): Rechazas la hipótesis nula. Tu serie es estacionaria (no tiene tendencia ni estacionalidad que afecten su media/varianza en el tiempo).
+• Si el p-value \(>0.05\): No puedes rechazar la hipótesis nula. Tu serie no es estacionaria y necesitarás transformarla (por ejemplo, aplicando diferenciación con .diff()).
+
+2. Estadístico ADF (result[0]) vs. Valores críticos (result[4])
+
+Esta es la misma comprobación vista desde el estadístico de prueba.
+• Qué buscar: Que el Estadístico ADF sea más negativo (menor) que el valor crítico del nivel de confianza que elijas (habitualmente el del 5%).
+• Ejemplo: Si tu Estadístico ADF es -3.85 y el valor crítico al 5% es -2.89, como -3.85 < -2.89, confirmas que la serie es estacionaria.
+
+Resumen en una tabla
+
+
+Resultado	Interpretación	Acción recomendada
+p-value \(\le 0.05\) y ADF < Crítico (5%)	Serie Estacionaria	Lista para modelar (ej. ARIMA).
+p-value \(>0.05\) y ADF > Crítico (5%)	Serie No Estacionaria	Aplicar diferenciación (diff()) o logaritmos y repetir el test.
+
+Si quieres, pega los números exactos que te devolvió la consola o dime qué modelo piensas usar después (ARIMA, SARIMA, Prophet, etc.) y te confirmo si tu serie está lista o qué transformación aplicar.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para poder entender cómo se ha aplicado el criterio en el notebook de análisis de la asignatura, puesto que no viene explicado exactamente. Al analizar las dos reglas sobre el ejemplo del notebook se obtiene el resultado esperado, por lo que se acepta la sugerencia de la IA.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+
+\end{iaanalisis}
+
+
+
+
+
+
+
+
 \end{document}
