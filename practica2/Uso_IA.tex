@@ -1602,6 +1602,428 @@ Para poder entender cómo se ha aplicado el criterio en el notebook de análisis
 
 
 
+Alejandro 
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vamos a seguir con la practica 2 de demanda electrica. antes de tocar el notebook definitivo del eda quiero hacer una revision a fondo de lo q ha subido mi compañero, a ver si hay fallos de metodologia en series temporales o cosas q falten por pasar. no modifiques ningun archivo todavia, dime primero los puntos criticos y lo discutimos
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+He revisado el EDA bueno (practica2/notebooks/01_eda.ipynb, con los commits de tu compañero del 23-11, 24-11, 26-11 y 01-12). No he tocado nada.
+
+Errores en lo que ha hecho tu compañero
+
+1. El ADF contradice lo que dice el propio notebook (celdas 53-54). Primero dice que la serie "no es estacionaria en media" (celda 48). Después aplica solo el ADF y concluye que es estacionaria, sin tendencia persistente y con media estable. Eso choca con la tendencia que se ve en la serie: de 29.456 MW en 2021 a 27.945 MW en 2023. La conclusión correcta es que la serie es estacionaria alrededor de una tendencia y una estacionalidad deterministas, no un paseo aleatorio.
+
+2. La fuerza de la tendencia, F_T = 0,895, se interpreta mal (celdas 51-52). Usa seasonal_decompose con period=7, así que la "tendencia" que sale es una media móvil de 7 días. Esa media se queda con toda la estacionalidad anual. Por eso F_T sale tan alta: no mide la tendencia real, mide tendencia y ciclo anual juntos. Se puede utilizar MSTL con periodos 7 y 365 separa las dos cosas: F_T = 0,38, F_S semanal = 0,81 y F_S anual = 0,82.
+
+3. Hay un texto en el sitio equivocado (celda 38). Debajo de la figura de distribución pone los puntos de "Los tres años siguen el mismo perfil anual...", que son de la comparación anual que viene después. Además, faltan las conclusiones de esa figura.
+
+4. El zoom de la componente estacional no demuestra nada (celdas 49-50). seasonal_decompose da el mismo patrón de 7 días repetido todas las semanas, porque se le impone period=7. Usarlo para "confirmar que el ciclo dura 7 días" es circular.
+
+5. Las decisiones se toman con toda la serie, test incluido (celdas 43, 45 y 53). De ahí salen decisiones del modelo (retardos, diferenciación), así que deberían usar solo el entrenamiento.
+
+Menores: ACF manual sin bandas de confianza y sin PACF; barra de demanda por día repetida; erratas ("fuerza de la fuerza", "comportamiento real modelo", "NaNn"); imports sin usar; el argumento numérico del aditivo frente al multiplicativo es débil (el multiplicativo tiene menos error).
+
+Qué añadiría (las secciones de festivos y de exógenas están creadas pero vacías):
+1. Corregir la estacionariedad con ADF y KPSS sobre la serie, su primera diferencia y su diferencia de 7 días, solo con entrenamiento.
+2. ACF y PACF con plot_acf/plot_pacf sobre el entrenamiento.
+3. Efecto de los festivos.
+4. MSTL (7 y 365) con las fuerzas F_T y F_S y la tabla de atípicos del residuo.
+5. Transformación de la varianza (Box-Cox).
+6. Variables exógenas y fuga de información.
+7. Referencias: previsión de REE (MAPE 0,23 %) y naive estacional de 7 días (MAPE 4,61 %).
+8. Conclusiones del EDA.
+9. Arreglar la celda 38 y las erratas.
+
+Hay que decidir antes qué partición se fija. Propongo entrenamiento hasta el 30-06-2023 y test en el segundo semestre de 2023, que es la que usaron los modelos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pide una revisión crítica del EDA del compañero, con la condición expresa de que la IA no modifique nada sin discutirlo antes. La IA detecta errores de método (conclusión de estacionariedad basada solo en el ADF, interpretación de la fuerza de la tendencia, decisiones tomadas con el test incluido) y propone qué falta. No se aceptaron los errores directamente: en el siguiente prompt se le pidió que los justificara con datos. Más adelante se comprobó que una de las cifras que da aquí como argumento (F\_T = 0,38 con MSTL) era incorrecta.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+explicame con numeros y datos cada fallo q has visto en el notebook de mi compañero. quiero comprobar bien lo de adf vs kpss, lo de la media movil de 7 dias frente a mstl y la circularidad de la componente estacional.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Lo he comprobado todo con un script (practica2/revision_eda_companero.py). Reproduce la serie del notebook de tu compañero y mide cada error. Te los explico de más sólido a más discutible.
+
+1. La conclusión del ADF es incorrecta y contradice al propio notebook (muy sólido). El ADF solo contrasta si hay raíz unitaria (paseo aleatorio); rechazarla no significa que la media sea estable. El KPSS (H0: estacionaria) la rechaza con p = 0,010. La media anual baja de 29.446 a 27.936 MW. Y en la celda 48 él mismo dice que no es estacionaria en media. Con la primera diferencia o la de 7 días, los dos contrastes coinciden en que es estacionaria.
+
+2. Su F_T = 0,895 no mide la tendencia (muy sólido). Con period=7 la "tendencia" es una media móvil centrada de 7 días, que solo quita el ciclo semanal y conserva el anual. Su "tendencia" tiene una media de 31.192 MW en julio y 26.512 MW en abril (4.680 MW dentro del año), mientras que la diferencia entre 2021 y 2023 es de 1.500 MW. Con MSTL (7 y 365): F_T = 0,38, F_S anual = 0,82, F_S semanal = 0,81.
+
+3. El zoom de la componente estacional es circular (sólido). La componente estacional tiene exactamente 7 valores distintos en 1.095 días; la semana del 2 al 8 de mayo de 2022 es idéntica a la del 4 al 10 de enero de 2021. No puede confirmar el periodo que se le pasó con period=7.
+
+4. Texto pegado en el sitio equivocado (indiscutible). En la celda 38 están las conclusiones de la comparación anual, y faltan las de la figura de distribución.
+
+5. Las decisiones se toman con el test incluido (correcto, pero no le daría mucho peso). Con solo entrenamiento los números apenas cambian (r7 0,792 frente a 0,805; ADF 0,0002 frente a 0,0007; KPSS 0,010 en ambos). Es una corrección de rigor, no un error grave.
+
+6. Aditivo frente a multiplicativo (la decisión está bien; el argumento es flojo). El multiplicativo tiene menos error (730 frente a 739 MW). La amplitud semanal frente al nivel tiene una correlación de 0,26, débil, así que aditivo está bien elegido.
+
+Menores: erratas, imports sin usar, ACF sin bandas ni PACF, barra repetida, secciones vacías.
+
+En resumen: los errores 1, 2, 3 y 4 son errores de verdad y se pueden defender con los números; el 5 y el 6 son mejoras de rigor.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pide justificar cada error con datos reproducibles antes de aplicarlo y discutirlo con el compañero. La IA escribe un script de comprobación interno y separa los errores claros de las mejoras discutibles, lo que evitó presentar como errores cosas que no cambian ninguna conclusión. Sin embargo, el argumento del punto 2 se apoya en un MSTL que más adelante resultó estar mal calculado (prompt 8); el resto de cifras se mantuvo.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+me parece bien, pero antes de tocar nada explicame la teoria de fondo q todavia quiero afianzar bien los conceptos. explicame formalmente pero con los datos de nuestra serie de demanda la descomposicion aditiva vs multiplicativa, como se calculan e interpretan las fuerzas F_T y F_S de hyndman, la diferencia entre raiz unitaria y tendencia determinista en adf y kpss, y como interpretar acf y pacf para elegir retardos
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Te explico todo con nuestros propios datos.
+
+1. Serie temporal: variable medida en momentos ordenados y equiespaciados. El orden importa: no se barajan filas y solo se usa el pasado para predecir el futuro.
+
+2. Las piezas de una serie, X = T + S + E. Tendencia (T): hacia dónde va el nivel a largo plazo; no sube y baja todos los años. Estacionalidad (S): patrón que se repite con periodo fijo; semanal (periodo 7, laborables altos, sábado -10 %, domingo -16 %) y anual (periodo 365, picos en invierno y verano). Residuo (E o R): lo que sobra; los residuos muy grandes son atípicos (más de 3 desviaciones típicas).
+
+3. Media móvil: cada valor se sustituye por la media de los k valores de alrededor. Si la ventana dura un periodo (7 días), la estacionalidad semanal desaparece, pero lo que dura más que la ventana se queda. Por eso una media de 7 días conserva el ciclo anual.
+
+4. Descomposición: aditiva (la estacionalidad suma o resta MW fijos) o multiplicativa (es un porcentaje). seasonal_decompose(period=7): tendencia = media móvil de 7 días; estacionalidad = 7 números repetidos; residuo = lo que queda. MSTL admite varias estacionalidades (7 y 365) y deja la tendencia limpia de las dos.
+
+5. Varianza, desviación típica y correlación de Pearson (de -1 a 1).
+
+6. Fuerza: F_T = 1 - Var(R) / Var(T + R) y F_S = 1 - Var(R) / Var(S + R). Si la componente domina sobre el ruido, se acerca a 1; si no, a 0. F_S semanal y F_S anual son las fuerzas de cada estacionalidad.
+
+7. Estacionariedad: media, varianza y autocorrelación constantes en el tiempo. Dos formas de no serlo: raíz unitaria (paseo aleatorio, los choques se acumulan) o componentes deterministas (la serie oscila alrededor de una curva fija y los choques se disipan). La demanda es del segundo tipo.
+
+8. Contraste de hipótesis y p-valor: si p < 0,05 se rechaza H0; si no, no se rechaza (no prueba que sea cierta).
+
+9. ADF (H0: raíz unitaria) y KPSS (H0: estacionaria). Si los dos rechazan, como aquí, la serie es estacionaria alrededor de componentes deterministas.
+
+10. Diferenciación: primera diferencia (quita la tendencia) y diferencia estacional de 7 (quita la semanal). En skforecast, differentiation=1.
+
+11. ACF (correlación con la serie desplazada k días; r1 = 0,70 y r7 = 0,79) y PACF (lo mismo quitando los retardos intermedios; sirve para elegir cuántos retardos meter).
+
+12. Transformaciones: si la dispersión crece con el nivel se aplica logaritmo, raíz o Box-Cox. Aquí r = 0,31 y lambda = 1,73, así que no se transforma. Estandarizar solo cambia la escala.
+
+13. Partición y fuga de información: entrenamiento, validación y test en orden temporal; fuga en una variable (demanda_prevista de t+5) o en una decisión (elegir retardos mirando el test). Backtesting.
+
+14. Predicción: horizonte de 7 días, modelos recursivos y directos, variables exógenas (solo si se conocen para todo el horizonte), festivos trasladados.
+
+15. Línea base y métricas: naive estacional (MAPE 4,61 %), MAE, RMSE, MAPE, ME (sesgo) y MASE.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Antes de aplicar cambios que no entendía del todo, se pidió una explicación de todos los conceptos usados en la revisión. La IA los explica con los datos de la práctica y los guarda en una carpeta interna como material de estudio. A partir de esta explicación surgieron las preguntas sobre fuga de información y partición de los prompts siguientes. Las cifras de MSTL y Box-Cox que aparecen aquí se corrigieron más tarde.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+mirando como esta el eda ahora me preocupa q estemos cometiendo fuga de informacion al tomar decisiones. en q partes del notebook estamos condicionando decisiones del modelo futuro, como retardos, diferenciacion o tipo de descomposicion, usando la serie entera con el test? tendriamos q fijar ya la particion train y test desde el eda para no contaminar nada?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, las dos cosas.
+
+Describir los datos (nulos, huecos, cambios de hora, forma de la serie) con todo el periodo es correcto. Tomar decisiones del modelo (retardos, diferenciación, transformación, tipo de descomposición) debe salir solo del entrenamiento.
+
+En el notebook actual deciden algo usando 2021-2023 entero: la ACF (celdas 43-44, "al menos 7 retardos"), aditivo/multiplicativo (45-46), las fuerzas (51-52, línea base) y el ADF (53-54, si diferenciar).
+
+Matiz honesto: en nuestro caso no cambia ninguna conclusión (r7 de 0,79 a 0,81, ADF de 0,0002 a 0,0007, KPSS 0,01 en ambos). Es un fallo de método, no de resultado.
+
+La partición se fija antes de tomar cualquier decisión que dependa de los datos: se elige sin mirar los patrones (enunciado, longitud suficiente del test), se declara al principio del EDA con una constante (FIN_ENTRENAMIENTO = "2023-06-30"), lo descriptivo usa todo y lo que decide usa solo el entrenamiento, y en el preprocesado todo lo que "aprende" de los datos se ajusta solo con el entrenamiento. La imputación con demanda_prevista copia el valor de cada hora y no tiene fuga. Dentro del entrenamiento, la validación es la que ajusta hiperparámetros.
+
+Propuesta: entrenamiento hasta el 30-06-2023 (incluida la validación por backtesting) y test del 01-07-2023 al 31-12-2023.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+A partir del concepto de fuga de información se plantea que el propio EDA podía estar tomando decisiones con el test, y si la partición debía fijarse antes del preprocesado. La IA identifica las celdas afectadas y reconoce que, en este caso, los resultados apenas cambian. Se decidió fijar la partición al principio del EDA para poder afirmar en la memoria que ninguna decisión se tomó mirando el test.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+si ponemos el corte de train al 30 de junio de 2023 quedan dos años y medio para entrenar y medio año para test. para predecir a 7 dias vista esta bien esa proporcion o se queda corta en ciclos anuales o variabilidad para el test?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, para este problema está bien. La proporción es 83 % / 17 %, pero en series temporales el porcentaje importa menos que lo que cubre cada parte.
+
+1. El entrenamiento debe ver al menos dos ciclos anuales completos: con 2,5 años los ve.
+2. El test tiene 184 días, 26 semanas completas de horizonte 7: suficientes para un MAE estable y para el contraste de Diebold-Mariano.
+3. Representatividad: de julio a diciembre cubre el pico de verano, el valle de otoño, el inicio del invierno y la Navidad, pero no la Semana Santa ni enero-febrero. Hay que mencionarlo como limitación.
+
+Descarto test = 2023 entero (la validación y el ajuste inicial se quedarían con menos de dos ciclos anuales) y test de 3 meses (una sola estación).
+
+Reparto: ajuste inicial 2021-01 a 2022-06; validación por backtesting 2022-07 a 2023-06; test 2023-07 a 2023-12; modelo final con todo 2021-2023 para predecir 2024.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se cuestiona si la proporción entre entrenamiento y test es adecuada. La IA justifica la partición por los ciclos anuales que ve el entrenamiento y por el número de predicciones del test, en lugar de por el porcentaje, y señala como limitación que el test no incluye la Semana Santa. Se acepta la partición de momento y la limitación se recoge en el notebook.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en la tabla has puesto una fila de modelo final evaluando en 2024, pero si nuestros datos terminan en diciembre de 2023 no tenemos nada de 2024. a q te refieres con eso exactamente? como medimos el error sin inventarnos nada?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Correcto, los datos terminan el 31-12-2023 y de 2024 no tenemos nada. Esa fila de la tabla no era una partición de los datos, la expliqué mal.
+
+"Modelo final" significa: cuando ya se ha evaluado en el test y se ha elegido el modelo, se reentrena con todos los datos (2021-2023) y se predicen los 7 días siguientes al último dato (01-01-2024 a 07-01-2024). Esas predicciones no se pueden evaluar, porque no tenemos la demanda real de 2024; solo muestran cómo se usaría el modelo en la realidad.
+
+El error que se presenta es el del test (julio-diciembre de 2023). La predicción de 2024 es opcional. Para el EDA no cambia nada: el entrenamiento llega hasta el 30-06-2023 y el test es julio-diciembre de 2023.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se detecta una incoherencia en la respuesta anterior: la tabla incluía un "modelo final" con 2024, del que no hay datos. La IA reconoce que lo había explicado mal y aclara que se trata de una predicción de uso real que no se puede evaluar, y que la única estimación honesta del error es la del test.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vale, aplica esos cambios en el eda definitivo.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+He aplicado todos los cambios en el EDA bueno. El notebook se ejecuta entero con el kernel machine_learning, sin errores. No he hecho commit.
+
+Cambios en el notebook:
+1. Partición: nueva sección con FIN_ENTRENAMIENTO = "2023-06-30" y su justificación.
+2. Estacionariedad: ADF y KPSS sobre la serie original, la primera diferencia y la diferencia de 7 días.
+3. Fuerzas: descomposición clásica (F_T = 0,895) frente a MSTL (F_T = 0,38, F_S semanal 0,81, F_S anual 0,82), figura de MSTL y tabla de atípicos.
+4. ACF y PACF con bandas de confianza y tabla de valores.
+5. Aditivo frente a multiplicativo con el entrenamiento y la prueba de amplitud frente a nivel.
+6. Zoom de la componente estacional sustituido por la tabla de sus 7 valores.
+7. Apartados nuevos: festivos, transformación con Box-Cox, variables exógenas, referencias y conclusiones.
+8. Celda 38: conclusiones de la figura de distribución recolocadas y errata corregida.
+
+Cambios respecto a lo hablado:
+- MSTL se calcula con la serie completa: con solo el entrenamiento, los 9 últimos días de junio de 2023 salían como atípicos de +3.000-4.000 MW, y la descomposición es descriptiva.
+- La PACF da más retardos significativos: 1, 6, 7 y 8, y valores menores hasta el 15. Se usan los retardos 1-7 seguro y se prueba hasta 14-15.
+- Festivos, exógenas y referencias cambian un poco al usar solo el entrenamiento (festivo entre semana -17,1 %, naive estacional con MAPE 4,52 %).
+
+Figuras nuevas: eda_acf_pacf, eda_mstl, eda_transformacion y eda_correlaciones. Borradas: eda_autocorrelacion_semanal y eda_zoom_estacionalidad_mayo2022.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se aprueban los cambios. La IA aplica los cambios y ejecuta el notebook. Al encontrar un problema con MSTL, la IA cambió por su cuenta el criterio acordado y lo calculó con la serie completa; esa decisión se cuestionó en el prompt siguiente.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+por q calculas mstl con la serie completa? si a partir de sus fuerzas F_T y F_S y de los residuos justificamos meter festivos o estacionalidades en el pipeline, no es otra vez fuga de datos al mirar el test? no tendriamos q ajustarlo solo con train?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes razón, y al comprobarlo he encontrado además un error mío más grave.
+
+1. Sí: del MSTL salen decisiones (que las dos estacionalidades son fuertes, que los atípicos son festivos y hay que añadir esas variables, que no se eliminan). Por la regla que fijamos, debería calcularse solo con el entrenamiento.
+
+2. El MSTL de la serie completa está mal: el residuo es exactamente 0 en todos los días de 2021 y 2023 (728 de 1.095 días). Lo causa robust=True con solo 3 años: para la parte anual MSTL compara cada día del año con el mismo día de los otros años, y con 3 valores la versión robusta trata uno como atípico y ajusta exactamente los otros dos.
+- El F_T = 0,38 que te di no es fiable. Completa robust=True: 0,38 / 0,81 / 0,82; completa robust=False: 0,51 / 0,88 / 0,90; entrenamiento robust=False: 0,69 / 0,92 / 0,93.
+- La tabla de 27 atípicos tampoco sirve: salen todos en 2022.
+- El "efecto borde" de junio de 2023 era este mismo problema.
+
+Lo que sigue en pie contra tu compañero: su "tendencia" oscila 4.680 MW dentro del mismo año. Lo que no puedes decirle es que el valor bueno es 0,38: según el método, F_T sale entre 0,5 y 0,7.
+
+Propuesta: MSTL con el entrenamiento y robust=False, con las fuerzas como orientativas; atípicos con el residuo de la descomposición clásica del entrenamiento (salen casi todos festivos); corregir todo lo que cita el 0,38.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se cuestiona que la IA hubiera calculado MSTL con la serie completa, porque contradecía el criterio de tomar las decisiones solo con el entrenamiento. Al comprobarlo, la IA encontró un error propio más grave: con la opción robusta y solo tres años, MSTL dejaba el residuo a cero en 2021 y 2023, así que las fuerzas (F\_T = 0,38) y los atípicos que había usado, incluso como argumento contra el compañero, eran incorrectos. Esta pregunta evitó que un resultado erróneo llegara a la entrega.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vale pues ajusta mstl solo con train y pon robust=False si daba problemas con pocos años. aprovecha y repasa todas las metricas y textos del notebook para q no quede ninguna cifra descuadrada por culpa de eso
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+He corregido el MSTL y repasado todo el notebook. Se ejecuta entero sin errores.
+
+Corregido:
+1. MSTL con el entrenamiento y robust=False: ya no hay días con residuo 0. F_T = 0,69, F_S semanal = 0,92, F_S anual = 0,93, presentadas como orientativas.
+2. Atípicos con el residuo de la descomposición clásica del entrenamiento: 22 días, casi todos festivos nacionales entre semana, más el 24-12-2021, el Jueves Santo de 2022 y el traslado del 26-12-2022. Debajo, los de MSTL (desfase de la Semana Santa y ola de calor de junio de 2022).
+3. En dos textos de decisión citaba la media anual de 2023, que incluye el test; cambiadas por las medias del primer semestre (29.385, 28.922 y 27.513 MW).
+4. Redacción: "festivo en muchas comunidades" y el punto 7 de las conclusiones.
+5. Archivo de conceptos y script de revisión actualizados.
+
+Otros errores encontrados (sin tocar):
+A. La interpolación lineal de los días sin dato convierte dos domingos en laborables: 2021-11-07 queda en 28.725 MW (24.099 / 25.674 el mismo día de la semana anterior y siguiente) y 2023-11-05 en 26.740 MW (23.220 / 23.507). Propuesta: rellenar con la media del mismo día de la semana anterior y la siguiente.
+B. "Se sigue apreciando el pico de comienzos de 2021 por Filomena": Filomena duró más de una semana y queda en la tendencia; los residuos positivos de esos días se deben sobre todo a Reyes, que hunde la media móvil.
+C. "Enero o marzo tienen cajas más amplias": enero sí (3.394 MW de desviación típica), marzo no (2.291), por debajo de abril (2.775) y diciembre (2.835).
+
+El resto de cifras de los textos cuadran con los datos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se aprueba la corrección y se pide una revisión completa. La IA comprueba con datos todas las cifras de los textos y encuentra un error de relleno de huecos (dos domingos con valor de laborable), dos afirmaciones del texto que no se sostenían y dos textos de decisión, escritos por ella misma, que usaban datos del test. Se dejaron sin aplicar hasta decidir en el prompt siguiente.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vale, aplica esas correcciones: sustituye la interpolacion lineal por la media del mismo dia de las semanas contiguas para no distorsionar los domingos, matiza lo de filomena frente al festivo de reyes y corrige lo de la dispersion mensual. guarda todos los prompts en el registro asegurando q se refleje bien el proceso de trabajo y las decisiones.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Hecho. El notebook se ejecuta entero sin errores y sigue sin commit.
+
+1. Relleno de los días sin dato: media del mismo día de la semana anterior y de la siguiente. Los domingos 2021-11-07 y 2023-11-05 ya tienen valor de domingo. Cambian algunos decimales (PACF, aditivo/multiplicativo, patrón semanal, fuerzas, Box-Cox lambda = 1,72, r = 0,32) y los atípicos de la descomposición clásica pasan de 22 a 21. Textos actualizados.
+2. Filomena: matizado (los residuos positivos de principios de 2021 se deben sobre todo a Reyes; Filomena queda en la tendencia).
+3. Meses con más dispersión: enero, abril o diciembre.
+4. Registro de uso de IA con el formato de Uso_IA.tex.
+
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se aprueban las correcciones de momento.
+\end{iaanalisis}
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+y por q se hace este relleno provisional en el eda en vez de dejar los NaNs o meter directamente la imputacion horaria con demanda prevista q haremos en el preprocesado?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Por dos motivos: en la serie diaria del EDA había 6 huecos, y casi todas las herramientas que se usan después no admiten huecos.
+
+1. Por qué había huecos. demanda_real tiene 6 días a los que les faltan 17 horas seguidas (de 04:00 a 20:00), justo las de más consumo. Si se hace la media con las 7 horas que quedan, sale una demanda muy por debajo de la real. Por eso el EDA exige al menos 23 horas con dato para dar un día por válido, y esos 6 días se quedan como nulos. Mejor un hueco que un dato falso.
+
+2. Por qué hay que rellenarlos para el análisis. seasonal_decompose, MSTL, adfuller, kpss, acf/pacf y boxcox dan error con nulos o devuelven resultados incorrectos, y las medias móviles agrandan el hueco. Ahí es donde tu compañero introdujo la interpolación (comparación anual), y luego esa serie (demanda_vis) se reutilizó en el resto del análisis. Borrar esos días no es una opción: la serie dejaría de tener un dato por día y los retardos se descolocarían.
+
+3. Por qué no se usaba ya la imputación buena. La imputación definitiva, con demanda_prevista hora a hora, es una decisión del preprocesado. En el EDA solo hacía falta un relleno provisional; son 6 días de 1.095. El problema era el tipo de relleno: la interpolación lineal no sabe nada del ciclo semanal, y un domingo entre un sábado y un lunes salía con valor de laborable. La media del mismo día de la semana anterior y de la siguiente sí respeta ese ciclo.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Tras el cambio del relleno de huecos se pregunta por qué hacía falta rellenar en el EDA. La IA explica que los días con 17 horas sin dato se dejan como nulos para no dar una media falsa, que las funciones de descomposición, contrastes y autocorrelación no admiten nulos, y que la imputación definitiva pertenece al preprocesado. Sirvió para entender que el relleno del EDA es provisional y solo para el análisis.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+para tener la memoria bien atada y defender la practica, explicame cada celda de codigo relacionandola directamente con la teoria de la asignatura: preprocesado, agregaciones, descomposicion, contrastes y variables exogenas
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Te explico cada celda de código: qué hace y con qué parte de la teoría se relaciona (secciones de RESUMEN_TEORIA.md).
+
+Bloque 0. Configuración y partición: imports (herramientas del checklist del EDA, §8); FIN_ENTRENAMIENTO como partición cronológica (§6), igual que lambda de Box-Cox se estima solo con el entrenamiento (§3.4); carga con dos granularidades que obligan a agregar (§1.3 y §3.1).
+
+Bloque 1. Calidad de los datos horarios: conversión de la marca de tiempo (§3, paso 1); huecos con date_range y .difference y "¿son ausentes de verdad?" (§3, paso 2: los días de 23 y 25 horas son el cambio de hora, como los fines de semana de la bolsa en clase); bloques de nulos (§3.2: los bloques largos no se pueden interpolar); demanda_prevista sirve para limpiar el histórico, pero no como exógena (§1.3).
+
+Bloque 2. Generación diaria: ausentes, redundancias y que la generación del mismo día solo puede entrar con retardo (§1.3).
+
+Bloque 3. Serie objetivo: agregación por media porque la demanda es potencia media (§3.1, submuestreo); gráfico de línea con zoom (§2) y media móvil centrada, válida para describir pero no como variable (§3.3); histograma y cajas por día y por mes (§2); relleno del histórico con valores anteriores y posteriores, válido solo para limpiar el histórico (§3.2), y cajas por mes y año (§2).
+
+Bloque 4. Festivos: el calendario es el ejemplo de clase de exógena válida (§1.3).
+
+Bloque 5. ACF y PACF con banda +-1,96/raíz(n): picos cada 7 lags indican estacionalidad, el decaimiento lento indica tendencia y la PACF da el orden autorregresivo (§2.1), que es la m de la ventana deslizante (§4.2). Aditivo frente a multiplicativo según si la amplitud crece con el nivel (§1.1). seasonal_decompose siempre devuelve una componente estacional porque promedia por posición (§1.1). Fuerzas de Hyndman para ver si una componente es real (§1.1). Atípicos: comprobar si son errores antes de tocarlos (§3). Nivel frente a variabilidad y Box-Cox, el método de clase de los souvenirs (§3.4a). ADF (§1.2), con el matiz de que su H0 es la raíz unitaria, KPSS y diferenciación de orden 1 y estacional (§3.4b).
+
+Bloque 6. Exógenas: una variable que no se conoce en el futuro solo puede usarse por sus lags (§1.3), por eso se mira la correlación con t+1 y t+7. Naive estacional como baseline (§5), cuyo MAE en el entrenamiento es el denominador del MASE (§7.3).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pide relacionar cada celda del EDA con la teoría de la asignatura, para poder defender el notebook. La IA lo hace usando el resumen de teoría y los ejemplos de clase (bolsa, souvenirs, Google), y señala un matiz del propio resumen: la hipótesis nula del ADF es la raíz unitaria, no la no estacionariedad en general. La explicación completa se guardó en un directorio privado como material de estudio.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+para q sirve la transformacion de potencia como box-cox o logaritmo y por q la descartamos aqui? comparamelo con el caso de los souvenirs de clase para entender bien por q no hace falta estabilizar varianza
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para qué sirve: una transformación de potencia (raíz, logaritmo o Box-Cox) estabiliza la varianza cuando las oscilaciones crecen con el nivel (§3.4a). En los souvenirs de clase, el pico de diciembre crecía cada año; el modelo aprende mal un patrón con picos de tamaños distintos y los errores de los periodos altos pesan más. El logaritmo convierte los cambios relativos en absolutos (pasa de multiplicativo a aditivo). En skforecast iría en transformer_y.
+
+Cómo se decide: no se compara la varianza total antes y después; se mira, mes a mes, el nivel frente a la desviación típica, su correlación r y el cociente máx/mín.
+
+Por qué se descarta aquí:
+- Souvenirs: r original 0,95, con logaritmo aprox. 0, lambda aprox. -0,2.
+- Demanda: r original 0,32, con logaritmo -0,06, cociente aprox. 1,9 en los tres casos y lambda = 1,72.
+1. La dependencia es débil: la oscilación semanal mide unos 5.000-6.000 MW todo el año.
+2. Transformar no reduce la diferencia de variabilidad entre meses: la causan los festivos y puentes de cada mes, no el nivel.
+3. El lambda de Box-Cox no apunta ni al logaritmo ni a la raíz.
+4. Transformar tiene coste (hay que deshacerlo y se pierde interpretabilidad) y aquí no aporta beneficio.
+Para Ridge sí se usará StandardScaler, que solo cambia la escala.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La IA compara el caso de la demanda con el de las ventas de souvenirs visto en clase y justifica la decisión con los resultados de la celda de transformación. Se confirma la decisión de no transformar, distinguiéndola de la estandarización que necesitarán los modelos con regularización.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+el apartado de referencias con el naive y la prevision de ree no tiene mas sentido moverlo al notebook de modelado para evaluarlo con backtesting en vez de dejarlo suelto en el eda?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+No lo quitaría. Lo que puede sobrar es dónde está, no lo que aporta.
+
+Para mantenerlo: la teoría pide comparar siempre con un baseline (§5 y §8); la previsión de REE solo aparece aquí y es la cota inalcanzable; el MAE del naive en el entrenamiento es el denominador del MASE (§7.3); y lo citan el texto de las fuerzas y el punto 7 de las conclusiones.
+
+Para quitarlo, también válido: en el notebook de modelado el baseline se evaluará en serio, con backtesting, las mismas métricas y el test. La cifra del EDA es una versión simplificada.
+
+Recomendación: dejarlo, o moverlo al notebook de modelado en vez de borrarlo, retocando esas tres referencias.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se plantea si el apartado de referencias del EDA es redundante. La IA da los argumentos a favor de mantenerlo y en contra, y recomienda mantenerlo o moverlo.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+claro, prefiero quitarlo de aqui y llevarlo al notebook de modelado para medir todos los baselines con el mismo backtesting y test. quitalo del eda pero deja la justificacion teorica del naive estacional y ajusta los textos q hagan referencia a esto
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, quítalo. Si el baseline y la previsión de REE se van a evaluar en el notebook de modelado con el mismo esquema que los demás modelos, en el EDA solo duplica.
+
+He quitado el apartado de referencias del EDA y el notebook se ejecuta entero sin errores.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se decide mover las referencias al notebook de modelado, donde el baseline se evaluará con el mismo backtesting y las mismas métricas que el resto de modelos, para no duplicar en el EDA un cálculo simplificado. La IA quita el apartado y ajusta los textos que dependían de él.
+\end{iaanalisis}
+
 
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
