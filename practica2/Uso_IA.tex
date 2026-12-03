@@ -2025,6 +2025,508 @@ Se decide mover las referencias al notebook de modelado, donde el baseline se ev
 \end{iaanalisis}
 
 
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Convertir la columna 'fecha_hora' a tipo datetime y establecer la zona horaria a 'Europe/Madrid'
+
+df_horario['fecha_hora'] = pd.to_datetime(df_horario['fecha_hora'],
+utc=True).dt.tz_convert('Europe/Madrid') df_horario =
+df_horario.sort_values('fecha_hora')
+
+Eliminar la columna pvpc
+
+df_horario = df_horario.drop(columns=['pvpc'])
+
+Imputa demanda_real con demanda_prevista cuando esté disponible
+
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Puedes hacerlo de forma directa y eficiente utilizando el método .fillna() de
+Pandas:
+
+# Imputar 'demanda_real' con 'demanda_prevista' en los valores faltantes (NaN)
+df_horario['demanda_real'] = df_horario['demanda_real'].fillna(df_horario['demanda_prevista'])
+
+Integrado en tu código quedaría así:
+
+# Convertir la columna 'fecha_hora' a tipo datetime y establecer la zona horaria a 'Europe/Madrid'
+df_horario['fecha_hora'] = pd.to_datetime(df_horario['fecha_hora'], utc=True).dt.tz_convert('Europe/Madrid')
+df_horario = df_horario.sort_values('fecha_hora')
+
+# Eliminar la columna pvpc
+df_horario = df_horario.drop(columns=['pvpc'])
+
+# Imputar demanda_real con demanda_prevista
+df_horario['demanda_real'] = df_horario['demanda_real'].fillna(df_horario['demanda_prevista'])
+
+(Opcional) Si quieres eliminar la columna demanda_prevista después de imputar,
+puedes añadir:
+
+df_horario = df_horario.drop(columns=['demanda_prevista'])
+
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código es correcto, aunque esperaba una respuesta que ofreciese trazabilidad. La sugerencia opcional es interesante, ya que es verdad que debo eliminar más adelante demanda\_prevista para entrenar, pero quiero conservarla, por lo que gracias a esto me recuerda que debo hacer una copia del dataset.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+usa mejor máscara y así puedo imprimir cuántas filas han sido afectadas
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Puedes crear una máscara booleana que identifique dónde demanda_real es nula y
+demanda_prevista tiene un valor disponible. Con .sum() obtienes el total de
+filas afectadas:
+
+# 1. Crear la máscara: demanda_real es nula Y demanda_prevista está disponible
+mascara = df_horario['demanda_real'].isna() & df_horario['demanda_prevista'].notna()
+
+# 2. Contar e imprimir las filas afectadas
+filas_imputadas = mascara.sum()
+print(f"Filas imputadas con 'demanda_prevista': {filas_imputadas}")
+
+# 3. Aplicar la imputación usando la máscara
+df_horario.loc[mascara, 'demanda_real'] = df_horario.loc[mascara, 'demanda_prevista']
+
+Integrado en tu flujo:
+
+# Convertir la columna 'fecha_hora' a tipo datetime y establecer la zona horaria a 'Europe/Madrid'
+df_horario['fecha_hora'] = pd.to_datetime(df_horario['fecha_hora'], utc=True).dt.tz_convert('Europe/Madrid')
+df_horario = df_horario.sort_values('fecha_hora')
+
+# Eliminar la columna pvpc
+df_horario = df_horario.drop(columns=['pvpc'])
+
+# Imputación mediante máscara y conteo
+mascara = df_horario['demanda_real'].isna() & df_horario['demanda_prevista'].notna()
+print(f"Filas imputadas en 'demanda_real': {mascara.sum()}")
+
+df_horario.loc[mascara, 'demanda_real'] = df_horario.loc[mascara, 'demanda_prevista']
+
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Ahora sí resuelve el problema de la trazabilidad anterior, es correcto.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+TRATAMIENTO DE DF_HORARIO
+
+Convertir la columna 'fecha_hora' a tipo datetime y establecer la zona horaria a 'Europe/Madrid'
+
+df_horario['fecha_hora'] = pd.to_datetime(df_horario['fecha_hora'],
+utc=True).dt.tz_convert('Europe/Madrid') df_horario =
+df_horario.sort_values('fecha_hora')
+
+Crear una copia del DataFrame original para no perder los datos originales, como demanda_prevista, que se debe eliminar para entrenamiento pero que se quiere conservar para análisis posterior
+
+df_horario_orig = df_horario.copy()
+
+Imputar demanda_real con demanda_prevista
+
+mascara = df_horario['demanda_real'].isna() &
+df_horario['demanda_prevista'].notna() filas_imputadas = mascara.sum()
+print(f"Filas imputadas de 'demanda_real' con 'demanda_prevista':
+{mascara.sum()}") df_horario.loc[mascara, 'demanda_real'] =
+df_horario.loc[mascara, 'demanda_prevista']
+
+Las horas que queden de demanda_real hazle una imputación del valor de la semana anterior, obviamente sin data leakage
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para hacer esto sin data leakage (fuga de datos), debemos asegurarnos de que la
+imputación mire estrictamente hacia el pasado (hace 7 días / 168 horas) y nunca
+hacia el futuro.
+
+En lugar de un simple .shift(168) —que fallaría si falta alguna fila en el
+índice temporal—, la forma más robusta es buscar el valor correspondiente a
+fecha_hora - 7 días usando un mapeo:
+
+# ==========================================
+# TRATAMIENTO DE DF_HORARIO
+# ==========================================
+
+# Convertir la columna 'fecha_hora' a tipo datetime y establecer la zona horaria a 'Europe/Madrid'
+df_horario['fecha_hora'] = pd.to_datetime(df_horario['fecha_hora'], utc=True).dt.tz_convert('Europe/Madrid')
+df_horario = df_horario.sort_values('fecha_hora')
+
+# Copia de respaldo
+df_horario_orig = df_horario.copy()
+
+# 1. Imputar demanda_real con demanda_prevista
+mascara_prevista = df_horario['demanda_real'].isna() & df_horario['demanda_prevista'].notna()
+print(f"Filas imputadas con 'demanda_prevista': {mascara_prevista.sum()}")
+df_horario.loc[mascara_prevista, 'demanda_real'] = df_horario.loc[mascara_prevista, 'demanda_prevista']
+
+# 2. Imputar las horas restantes con el valor de la semana anterior (t - 7 días)
+# Creamos una serie de referencia indexada por fecha_hora
+serie_demanda = df_horario.set_index('fecha_hora')['demanda_real']
+
+# Buscamos exactamente el valor de hace 7 días (168 horas en el pasado)
+demanda_semana_ant = (df_horario['fecha_hora'] - pd.Timedelta(days=7)).map(serie_demanda)
+
+# Máscara: sigue siendo NaN Y existía un dato disponible hace 7 días
+mascara_semana = df_horario['demanda_real'].isna() & demanda_semana_ant.notna()
+
+print(f"Filas imputadas con la semana anterior: {mascara_semana.sum()}")
+df_horario.loc[mascara_semana, 'demanda_real'] = demanda_semana_ant[mascara_semana]
+
+# Comprobación de nulos restantes (ej. si faltara la primera semana del dataset)
+print(f"Valores nulos restantes en 'demanda_real': {df_horario['demanda_real'].isna().sum()}")
+
+Por qué esta solución es correcta:
+
+1.  Sin Data Leakage: Al restar pd.Timedelta(days=7), solo consultamos datos que
+    ocurrieron estrictamente 168 horas antes del punto a predecir.
+2.  Resistente a huecos temporales: Al mapear por la clave fecha_hora, si el
+    dataset tiene alguna hora faltante, no se desalinea todo el cálculo (como
+    ocurriría si usaras un df['demanda_real'].shift(168) posicional).
+3.  Casos borde: Si el valor de hace 7 días tampoco existía (por ejemplo,
+    durante la primera semana de tu histórico), la máscara lo detecta con
+    .notna() y no introduce nuevos nulos de forma incorrecta.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código propuesto por la IA es correcto. Aunque en el EDA ya comprobé que no hay horas faltantes en el dataset y un shift(24\*7) habría funcionado para ese día concreto (que es lo que he comprobado después que se tenía en el EDA), la idea de usar fecha\_hora \- pd.Timedelta(days\=7) me parece más limpia y segura porque busca la fecha exacta en lugar de asumir que siempre hay 168 filas de distancia (evitando líos con los cambios de hora). Me quedo con su enfoque por ser más robusto y porque garantiza que no miro al futuro en ningún momento, además de que visualmente se ve mejor qué se hace.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+TRATAMIENTO DE DF_GENERACION
+
+Convertir la columna fecha a tipo datetime
+
+df_generacion["fecha"] = pd.to_datetime(df_generacion["fecha"]) df_generacion =
+df_generacion.sort_values("fecha").reset_index(drop=True)
+
+Eliminar las columnas gen_fuel_gas y gen_generación_total, ya que no se utilizarán para el entrenamiento del modelo
+
+df_generacion = df_generacion.drop(columns=["gen_fuel_gas",
+"gen_generación_total"])
+
+Cómo junto ambos datasets ahora?
+
+Data columns (total 3 columns):
+
+Column        Non-Null Count  Dtype
+
+0 fecha_hora 26280 non-null datetime64[ns, Europe/Madrid] 1 demanda_real 26280
+non-null float64
+2 precio_spot 26280 non-null float64
+dtypes: datetime64ns, Europe/Madrid, float64(2) memory usage: 616.1 KB
+
+Data columns (total 16 columns):
+
+Column                      Non-Null Count  Dtype
+
+0 fecha 1095 non-null datetime64[ns] 1 gen_hidráulica 1095 non-null float64
+2 gen_nuclear 1095 non-null float64
+3 gen_carbón 1095 non-null float64
+4 gen_motores_diésel 1095 non-null float64
+5 gen_turbina_de_gas 1095 non-null float64
+6 gen_turbina_de_vapor 1095 non-null float64
+7 gen_ciclo_combinado 1095 non-null float64
+8 gen_hidroeólica 1095 non-null float64
+9 gen_eólica 1095 non-null float64
+10 gen_solar_fotovoltaica 1095 non-null float64
+11 gen_solar_térmica 1095 non-null float64
+12 gen_otras_renovables 1095 non-null float64
+13 gen_cogeneración 1095 non-null float64
+14 gen_residuos_no_renovables 1095 non-null float64
+15 gen_residuos_renovables 1095 non-null float64
+dtypes: datetime64ns, float64(15) memory usage: 137.0 KB
+
+Ahora que no hay nulos uso la media diaria?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La respuesta a si debes usar la media diaria depende de cuál es el objetivo de
+tu modelo:
+
+¿Cuál es tu objetivo?
+
+1.  Si quieres predecir a nivel HORARIO (26.280 filas):
+
+      - No agregues a media diaria. Mantienes la granularidad horaria y cruzas
+        df_generacion para que cada una de las 24 horas del día reciba los datos
+        de generación de ese día.
+      - ⚠️ Cuidado con el Data Leakage: Si usas la generación real del día D
+        para predecir el precio/demanda de las horas de ese mismo día D,
+        estarías usando datos del futuro (a las 09:00 no sabes cuánta eólica se
+        habrá generado al final del día). En ese caso, la generación se suele
+        usar desfasada (día D-1).
+
+2.  Si tu objetivo es predecir a nivel DIARIO (1.095 filas):
+
+      - Sí, agregas df_horario a nivel diario.
+      - Ojo con las métricas:
+          - precio_spot: Se suele calcular la media diaria (mean).
+          - demanda_real: Depende de lo que busques: la suma (sum) da la energía
+            total consumida en el día (MWh), mientras que la media (mean)
+            representa la potencia media horaria (MW).
+
+Cómo unirlos según el caso
+
+Dado que df_horario['fecha_hora'] tiene zona horaria (Europe/Madrid) y
+df_generacion['fecha'] es naive (datetime64[ns]), primero debemos normalizar la
+fecha para que coincidan.
+
+Opción A: Mantener granularidad HORARIA (26.280 filas)
+
+Cruzas la generación diaria asignándola a cada hora correspondiente de ese día:
+
+# 1. Extraer la fecha (sin hora ni zona horaria) en df_horario para poder hacer el merge
+df_horario['fecha'] = pd.to_datetime(df_horario['fecha_hora'].dt.date)
+
+# 2. Unir datasets mediante un left join sobre 'fecha'
+df_final = pd.merge(df_horario, df_generacion, on='fecha', how='left')
+
+# (Opcional) Eliminar la columna temporal 'fecha' auxiliar
+df_final = df_final.drop(columns=['fecha'])
+
+print(df_final.shape)  # Resultado: (26280, 18)
+
+Opción B: Reducir a granularidad DIARIA (1.095 filas)
+
+Agrupas el dataset horario a nivel día y luego unes:
+
+# 1. Extraer la fecha
+df_horario['fecha'] = pd.to_datetime(df_horario['fecha_hora'].dt.date)
+
+# 2. Agregar df_horario por día (media para precio y demanda)
+df_horario_diario = df_horario.groupby('fecha').agg({
+    'demanda_real': 'mean',  # o 'sum' si prefieres consumo diario acumulado
+    'precio_spot': 'mean'
+}).reset_index()
+
+# 3. Unir con df_generacion
+df_final = pd.merge(df_horario_diario, df_generacion, on='fecha', how='inner')
+
+print(df_final.shape)  # Resultado: (1095, 18)
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Uso la opción B, ya que el objetivo de la práctica es la demanda real diaria. Sin embargo, no puedo validar que es correcto, ya que no entiendo algunas partes del código, en el siguiente prompt le pregunto que me lo explique.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+No entiendo exactamente cómo funciona el código, sobre todo el inner join que has metido. Explícame cómo funciona para que pueda ver si hace lo que quiero.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Vamos a desglosarlo paso a paso de forma muy visual para que veas exactamente
+qué ocurre con tus datos en la Opción B (diaria).
+
+Paso 1: El problema de la "etiqueta" temporal
+
+En df_horario tienes 24 filas por cada día (una por cada hora):
+
+  - 2021-01-01 00:00:00+01:00
+  - 2021-01-01 01:00:00+01:00
+  - ... (hasta las 23:00)
+
+En cambio, en df_generacion solo tienes 1 fila por día:
+
+  - 2021-01-01
+
+Para poder relacionarlos, creamos una columna fecha común en df_horario que
+"olvide" la hora y la zona horaria, quedándose solo con el día:
+
+df_horario['fecha'] = pd.to_datetime(df_horario['fecha_hora'].dt.date)
+
+Ahora ambos DataFrames tienen una columna llamada fecha con el mismo formato
+(datetime64[ns]).
+
+Paso 2: El groupby (Reducir 24 horas a 1 día)
+
+df_horario_diario = df_horario.groupby('fecha').agg({
+    'demanda_real': 'mean',
+    'precio_spot': 'mean'
+}).reset_index()
+
+¿Qué hace esto?
+
+1.  Agrupa las 24 filas que tienen la misma fecha (ej. todas las del
+    2021-01-01).
+2.  Calcula la media de esas 24 horas para la demanda y para el precio.
+3.  El resultado pasa de tener 26.280 filas a tener 1.095 filas (exactamente
+    26.280 / 24).
+
+Paso 3: El pd.merge con how='inner'
+
+Un merge (o unión) pega las columnas de una tabla al lado de la otra usando una
+columna común de enlace (on='fecha').
+
+df_final = pd.merge(df_horario_diario, df_generacion, on='fecha', how='inner')
+
+¿Qué significa how='inner'?
+
+En bases de datos y en Pandas, un inner join se comporta como la intersección de
+dos conjuntos:
+
+  - Solo conserva las fechas que existen en AMBOS datasets a la vez.
+  - Si hay un día que está en df_horario pero falta en df_generacion, ese día se
+    elimina.
+  - Si hay un día que está en df_generacion pero falta en df_horario, ese día se
+    elimina.
+
+Visualmente ocurre esto:
+
+df_horario_diario (1.095 filas)           df_generacion (1.095 filas)
+┌────────────┬──────────────┬─────────────┐   ┌────────────┬────────────┬────────────┐
+│ fecha      │ demanda_real │ precio_spot │   │ fecha      │ gen_solar  │ gen_eolica │ ...
+├────────────┼──────────────┼─────────────┤   ├────────────┼────────────┼────────────┤
+│ 2021-01-01 │ 25000.5      │ 45.2        │   │ 2021-01-01 │ 120.3      │ 850.1      │
+│ 2021-01-02 │ 24100.2      │ 42.1        │   │ 2021-01-02 │ 140.0      │ 920.0      │
+└────────────┴──────────────┴─────────────┘   └────────────┴────────────┴────────────┘
+                                   │                  │
+                         Busca la coincidencia de FECHA
+                                   └─────────┬────────┘
+                                             ▼
+                                df_final (1.095 filas)
+┌────────────┬──────────────┬─────────────┬────────────┬────────────┬─────┐
+│ fecha      │ demanda_real │ precio_spot │ gen_solar  │ gen_eolica │ ... │
+├────────────┼──────────────┼─────────────┼────────────┼────────────┼─────┤
+│ 2021-01-01 │ 25000.5      │ 45.2        │ 120.3      │ 850.1      │ ... │
+│ 2021-01-02 │ 24100.2      │ 42.1        │ 140.0      │ 920.0      │ ... │
+└────────────┴──────────────┴─────────────┴────────────┴────────────┴─────┘
+
+¿Por qué se usó inner en vez de left u outer?
+
+Como ambos datasets cubren exactamente el mismo período (ambos tienen 1.095 días
+= 3 años exactos), un inner join garantiza que:
+
+1.  Las filas queden perfectamente sincronizadas día a día.
+2.  No se introduzcan valores nulos (NaN), ya que descarta automáticamente
+    cualquier fecha desparejada si la hubiera.
+
+Si tu intención era tener una fila por cada día con el precio medio, la demanda
+media y todas las tecnologías de generación alineadas a esa fecha, hace
+exactamente eso.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se verifica el código y se da por bueno dada la explicación. En el paso 2 asume 24 horas, pero se puede ver que el código sí tiene en cuenta los días que son 23 o 25 horas, no hay problema. Sin embargo, se le ha olvidado el set\_index() con asfreq(), aunque es normal, ya que no le hemos dicho qué librerías íbamos a usar.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+  - Entrenamiento: del 2021-01-01 al 2023-06-30. En el modelado se sacará de aquí la validación con backtesting.
+  - Test: del 2023-07-01 al 2023-12-31. Solo se usa una vez, al final.
+
+Hazme la partición, por cierto, se te ha olvidado antes hacer df_final =
+df_final.set_index('fecha').asfreq('D')
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes toda la razón, definir explícitamente el índice con frecuencia diaria
+(asfreq('D')) es fundamental para que librerías de series temporales (como
+skforecast o statsmodels) reconozcan la regularidad temporal.
+
+Aquí tienes el ajuste del índice y la partición temporal:
+
+# 1. Establecer 'fecha' como índice y fijar la frecuencia diaria explícita ('D')
+df_final = df_final.set_index('fecha').asfreq('D')
+
+# 2. Partición temporal (Train y Test)
+# Al tener un DatetimeIndex, el slicing con .loc incluye ambos extremos
+df_train = df_final.loc['2021-01-01':'2023-06-30']
+df_test  = df_final.loc['2023-07-01':'2023-12-31']
+
+# 3. Verificación de las particiones
+print(f"Entrenamiento: {df_train.index.min().date()} a {df_train.index.max().date()} | Filas: {len(df_train)}")
+print(f"Test:          {df_test.index.min().date()} a {df_test.index.max().date()} | Filas: {len(df_test)}")
+
+Comprobación de filas:
+
+  - df_train: 365 días (2021) + 365 días (2022) + 181 días (ene-jun 2023) = 911
+    días
+  - df_test: 184 días (jul-dic 2023) = 184 días
+  - Total: 911 + 184 = 1.095\text{ días} (cubre el 100% de los datos sin
+    solapamiento ni huecos).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Está bien, aunque con variables innecesarias. No muestra los porcentajes, lo que dificulta ver la proporción de train y test.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+faltan porcentajes
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código incluyendo el cálculo y la impresión de los porcentajes de
+cada partición:
+
+# 1. Establecer 'fecha' como índice y fijar la frecuencia diaria explícita ('D')
+df_final = df_final.set_index('fecha').asfreq('D')
+
+# 2. Partición temporal (Train y Test)
+df_train = df_final.loc['2021-01-01':'2023-06-30']
+df_test  = df_final.loc['2023-07-01':'2023-12-31']
+
+# 3. Cálculo de porcentajes
+total_filas = len(df_final)
+pct_train = (len(df_train) / total_filas) * 100
+pct_test  = (len(df_test) / total_filas) * 100
+
+# 4. Verificación detallada
+print(f"Entrenamiento: {df_train.index.min().date()} a {df_train.index.max().date()} | {len(df_train)} días ({pct_train:.1f}%)")
+print(f"Test:          {df_test.index.min().date()} a {df_test.index.max().date()} | {len(df_test)} días ({pct_test:.1f}%)")
+print(f"Total:         {total_filas} días (100.0%)")
+
+Salida en consola:
+
+Entrenamiento: 2021-01-01 a 2023-06-30 | 911 días (83.2%)
+Test:          2023-07-01 a 2023-12-31 | 184 días (16.8%)
+Total:         1095 días (100.0%)
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Es correcto, aunque con variables innecesarias.
+\end{iaanalisis}
+
+
+
+
+
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
