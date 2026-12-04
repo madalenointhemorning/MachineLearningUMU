@@ -2527,6 +2527,577 @@ Es correcto, aunque con variables innecesarias.
 
 
 
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+quiero ver cómo demanda_prevista o la imputación por el valor semanal anterior arregla los valores faltantes. Hazme una figura 2x3 (una por bloque de nulos) que lo muestre y añade también interpolación lineal a la comparación, de forma que se vea las 3 formas de imputar por cada bloque. Obviamente en el hueco donde no se puede usar demanda_prevista no la uses o dará error
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código completo para identificar automáticamente los bloques de
+valores nulos contiguos y generar la comparativa visual en una cuadrícula
+2 \times 3.
+
+Para evaluar bien la calidad de cada imputación, el código añade 24 horas de
+contexto antes y después de cada hueco y sombrea la zona que era originalmente
+NaN:
+
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+import pandas as pd
+
+# 1. Asegurar copia de trabajo ordenada e indexada por fecha_hora
+df_eval = df_horario_orig.copy()
+if 'fecha_hora' in df_eval.columns:
+    df_eval = df_eval.set_index('fecha_hora')
+df_eval = df_eval.sort_index()
+
+# 2. Precalcular las 3 estrategias de imputación sobre la serie completa
+# Método 1: Demanda Prevista
+serie_prevista = df_eval['demanda_prevista']
+
+# Método 2: Semana anterior (t - 7 días / 168 horas)
+serie_semana_ant = pd.Series(
+    (df_eval.index - pd.Timedelta(days=7)).map(df_eval['demanda_real']),
+    index=df_eval.index
+)
+
+# Método 3: Interpolación Lineal basada en tiempo
+serie_lineal = df_eval['demanda_real'].interpolate(method='time')
+
+# 3. Identificar los bloques continuos de NaN
+es_nulo = df_eval['demanda_real'].isna()
+id_bloques = (~es_nulo).cumsum()[es_nulo]
+bloques_nan = [grupo for _, grupo in df_eval[es_nulo].groupby(id_bloques)]
+
+# 4. Crear la figura 2x3
+fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(18, 10), sharey=False)
+axes = axes.flatten()
+
+# Margen de contexto visual alrededor del hueco (24 horas antes y después)
+margen = pd.Timedelta(hours=24)
+
+for i, ax in enumerate(axes):
+    if i < len(bloques_nan):
+        bloque = bloques_nan[i]
+        t_inicio, t_fin = bloque.index[0], bloque.index[-1]
+        n_horas = len(bloque)
+        
+        # Ventana para graficar: contexto + hueco
+        t_zoom_ini = max(df_eval.index.min(), t_inicio - margen)
+        t_zoom_fin = min(df_eval.index.max(), t_fin + margen)
+        ventana = df_eval.loc[t_zoom_ini:t_zoom_fin]
+        
+        # A. Datos reales observados alrededor del hueco
+        ax.plot(ventana.index, ventana['demanda_real'], 
+                label='Demanda Real (observada)', color='black', linewidth=1.8, zorder=4)
+        
+        # B. Imputación 1: Demanda Prevista (solo si tiene valores válidos en el hueco)
+        prevista_hueco = serie_prevista.loc[t_inicio:t_fin]
+        if prevista_hueco.notna().any():
+            ax.plot(prevista_hueco.index, prevista_hueco, 
+                    label='Demanda Prevista', color='#1f77b4', linestyle='--', linewidth=2, marker='o', markersize=3)
+            
+        # C. Imputación 2: Semana anterior (t - 7 días)
+        semana_hueco = serie_semana_ant.loc[t_inicio:t_fin]
+        if semana_hueco.notna().any():
+            ax.plot(semana_hueco.index, semana_hueco, 
+                    label='Semana anterior (t - 7d)', color='#ff7f0e', linestyle='-.', linewidth=2, marker='s', markersize=3)
+            
+        # D. Imputación 3: Interpolación Lineal
+        lineal_hueco = serie_lineal.loc[t_inicio:t_fin]
+        ax.plot(lineal_hueco.index, lineal_hueco, 
+                label='Interpolación Lineal', color='#2ca02c', linestyle=':', linewidth=2)
+
+        # Zona sombreada que delimita el hueco original
+        ax.axvspan(t_inicio, t_fin, color='red', alpha=0.1, label='Zona NaN')
+        
+        # Formato de cada subplot
+        ax.set_title(f"Bloque {i+1}: {n_horas} h faltantes ({t_inicio.strftime('%d/%m/%Y %H:h')})", fontsize=11, fontweight='bold')
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%d-%b %Hh'))
+        ax.tick_params(axis='x', rotation=30)
+        ax.grid(True, linestyle='--', alpha=0.5)
+        
+        # Leyenda solo en el primer subplot para no saturar
+        if i == 0:
+            ax.legend(loc='best', fontsize=9)
+    else:
+        # Si hubiera menos de 6 bloques, ocultar los ejes sobrantes
+        fig.delaxes(ax)
+
+plt.suptitle("Comparativa de Métodos de Imputación en Bloques de 'demanda_real'", fontsize=14, fontweight='bold', y=0.99)
+plt.tight_layout()
+plt.show()
+
+Qué observarás en la gráfica:
+
+1.  Control de errores con notna().any(): Si en algún hueco demanda_prevista
+    también era nula (por ejemplo, en el fallo de sensor que mencionaste), esa
+    línea simplemente no se dibuja y el código no se rompe.
+2.  Interpolación Lineal vs Patrón Diario: Verás claramente por qué la
+    interpolación lineal suele ser inadecuada para huecos de muchas horas (traza
+    una línea recta plana que destruye la ciclicidad día/noche), mientras que la
+    semana anterior y la prevista conservan la forma natural de la curva de
+    demanda.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código es correcto, incluso muestra una leyenda y un sombreado del hueco, y el intervalo no es pequeño, por lo que se puede comparar la imputación de los valores nulos con los valores de la semana pasada, aunque a lo mejor se podría tocar para ampliar el intervalo y poder ver más valores que no sean nulos.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+añade tambien demanda programada a ver si tambien serviria o no
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código actualizado con demanda_programada incorporada.
+
+Al igual que con la prevista, se comprueba con .notna().any() para que se dibuje
+únicamente si hay datos disponibles en ese bloque:
+
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+import pandas as pd
+
+# 1. Asegurar copia de trabajo ordenada e indexada por fecha_hora
+df_eval = df_horario_orig.copy()
+if 'fecha_hora' in df_eval.columns:
+    df_eval = df_eval.set_index('fecha_hora')
+df_eval = df_eval.sort_index()
+
+# 2. Precalcular las estrategias de imputación sobre la serie completa
+# Método 1: Demanda Prevista
+serie_prevista = df_eval['demanda_prevista']
+
+# Método 2: Demanda Programada (Programa P48 / Casación de mercado)
+serie_programada = df_eval['demanda_programada'] if 'demanda_programada' in df_eval.columns else pd.Series(dtype=float)
+
+# Método 3: Semana anterior (t - 7 días / 168 horas)
+serie_semana_ant = pd.Series(
+    (df_eval.index - pd.Timedelta(days=7)).map(df_eval['demanda_real']),
+    index=df_eval.index
+)
+
+# Método 4: Interpolación Lineal basada en tiempo
+serie_lineal = df_eval['demanda_real'].interpolate(method='time')
+
+# 3. Identificar los bloques continuos de NaN
+es_nulo = df_eval['demanda_real'].isna()
+id_bloques = (~es_nulo).cumsum()[es_nulo]
+bloques_nan = [grupo for _, grupo in df_eval[es_nulo].groupby(id_bloques)]
+
+# 4. Crear la figura 2x3
+fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(18, 10), sharey=False)
+axes = axes.flatten()
+
+# Margen de contexto visual alrededor del hueco (24 horas antes y después)
+margen = pd.Timedelta(hours=24)
+
+for i, ax in enumerate(axes):
+    if i < len(bloques_nan):
+        bloque = bloques_nan[i]
+        t_inicio, t_fin = bloque.index[0], bloque.index[-1]
+        n_horas = len(bloque)
+        
+        # Ventana para graficar: contexto + hueco
+        t_zoom_ini = max(df_eval.index.min(), t_inicio - margen)
+        t_zoom_fin = min(df_eval.index.max(), t_fin + margen)
+        ventana = df_eval.loc[t_zoom_ini:t_zoom_fin]
+        
+        # A. Datos reales observados alrededor del hueco
+        ax.plot(ventana.index, ventana['demanda_real'], 
+                label='Demanda Real (observada)', color='black', linewidth=1.8, zorder=5)
+        
+        # B. Demanda Prevista
+        prevista_hueco = serie_prevista.loc[t_inicio:t_fin]
+        if prevista_hueco.notna().any():
+            ax.plot(prevista_hueco.index, prevista_hueco, 
+                    label='Demanda Prevista', color='#1f77b4', linestyle='--', linewidth=2, marker='o', markersize=3)
+
+        # C. Demanda Programada (NUEVO)
+        if not serie_programada.empty:
+            programada_hueco = serie_programada.loc[t_inicio:t_fin]
+            if programada_hueco.notna().any():
+                ax.plot(programada_hueco.index, programada_hueco, 
+                        label='Demanda Programada', color='#9467bd', linestyle='-.', linewidth=2, marker='^', markersize=3)
+            
+        # D. Semana anterior (t - 7 días)
+        semana_hueco = serie_semana_ant.loc[t_inicio:t_fin]
+        if semana_hueco.notna().any():
+            ax.plot(semana_hueco.index, semana_hueco, 
+                    label='Semana anterior (t - 7d)', color='#ff7f0e', linestyle='--', linewidth=1.8)
+            
+        # E. Interpolación Lineal
+        lineal_hueco = serie_lineal.loc[t_inicio:t_fin]
+        ax.plot(lineal_hueco.index, lineal_hueco, 
+                label='Interpolación Lineal', color='#2ca02c', linestyle=':', linewidth=2)
+
+        # Zona sombreada que delimita el hueco original
+        ax.axvspan(t_inicio, t_fin, color='red', alpha=0.1, label='Zona NaN')
+        
+        # Formato de cada subplot
+        ax.set_title(f"Bloque {i+1}: {n_horas} h faltantes ({t_inicio.strftime('%d/%m/%Y %H:h')})", fontsize=11, fontweight='bold')
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%d-%b %Hh'))
+        ax.tick_params(axis='x', rotation=30)
+        ax.grid(True, linestyle='--', alpha=0.5)
+        
+        # Leyenda solo en el primer subplot
+        if i == 0:
+            ax.legend(loc='best', fontsize=8.5)
+    else:
+        fig.delaxes(ax)
+
+plt.suptitle("Comparativa de Imputación: Prevista vs Programada vs Semana Anterior vs Lineal", fontsize=14, fontweight='bold', y=0.99)
+plt.tight_layout()
+plt.show()
+
+Qué debes analizar al ver la gráfica:
+
+1.  ¿Está disponible en los huecos? Comprueba si la línea morada (Demanda
+    Programada) aparece en todos los bloques o si faltaba exactamente en las
+    mismas fechas donde faltaba la prevista (habitual si hubo una caída general
+    de la API de REE/ESIOS).
+2.  Alineación con la forma real: La demanda_programada surge de casación de
+    mercado (Programa Base de Funcionamiento / P48), por lo que suele tener una
+    curva muy realista y cercana a la real. Si en algún bloque falta la prevista
+    pero sí existe la programada, es una alternativa de imputación excelente
+    antes de recurrir a la semana anterior.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pensó que la demanda programada podría poder usarse para imputar nulos también, o al menos para el sexto bloque que la demanda prevista no podía arreglar. Sin embargo, los valores son prácticamente los mismos que los de la demanda prevista, además de que también tiene el valor ausente en la misma fecha del sexto bloque que la demanda prevista, por lo que se descarta esta idea.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+por qué method='time' y no method='linear'?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La diferencia clave está en cómo miden la distancia entre los datos:
+
+1. method='linear' (Basado en la posición de las filas)
+
+  - Trata los datos como si estuvieran en posiciones equidistantes
+    (0, 1, 2, 3 \dots), ignorando por completo las fechas.
+  - Asume que entre la fila 5 y la fila 6 siempre pasa el mismo tiempo.
+
+2. method='time' (Basado en el tiempo real transcurrido)
+
+  - Requiere que el índice sea de tipo fecha (DatetimeIndex).
+  - Calcula la pendiente teniendo en cuenta la duración real (horas o días) que
+    ha pasado entre un punto y otro.
+
+¿Cuándo dan el mismo resultado y cuándo no?
+
+  - Dan exactamente el mismo resultado si tu DataFrame tiene todas las horas
+    consecutivas sin que falte ninguna fila (es decir, el índice es
+    estrictamente regular: paso de 1 hora siempre).
+  - Dan resultados distintos si falta alguna fila en el índice temporal.
+
+Ejemplo visual:
+
+Imagina que falta una fila entera en el DataFrame (las 12:00 no existen como
+fila):
+
+Fecha y Hora           Valor
+10:00                  100
+11:00                  NaN    <-- Queremos imputar aquí
+14:00 (saltó 3 horas)  400
+
+  - method='linear': Asume que de 10:00 a 11:00 hay "1 paso", y de 11:00 a 14:00
+    hay "1 paso". Considera 11:00 como el punto medio exacto y asigna 250.
+  - method='time': Mide que entre las 10:00 y las 14:00 han pasado 4 horas. Como
+    las 11:00 está a solo 1 hora del inicio (1/4 del camino), calcula:
+    100 + 0.25 \times (400 - 100) = 175 (el valor matemáticamente correcto en el
+    tiempo).
+
+Conclusión
+
+En series temporales con DatetimeIndex, method='time' es la buena práctica
+recomendada, ya que te protege contra posibles huecos o saltos temporales en el
+índice.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Cuando comencé a analizar el código, vi que el método no se había usado linear como en los notebooks, por lo que pregunté qué diferencia tenía con el código de la consulta anterior. Como solo es para usarlo si hay huecos temporales y en el EDA ya se vió que no hay y la frecuencia es continua y regular, daría lo mismo usar time o linear.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+cómo funciona la interpolación linear? Produce data leackage?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+1. ¿Cómo funciona la interpolación lineal?
+
+Funciona trazando una línea recta matemática entre el último punto conocido
+antes del hueco y el primer punto conocido después del hueco.
+
+Cualquier valor intermedio faltante se calcula según la ecuación de la recta:
+
+y = y_0 + \frac{y_1 - y_0}{t_1 - t_0} \cdot (t - t_0)
+
+Ejemplo simple:
+
+Imagina este hueco de 2 horas:
+
+  - 10:00 \rightarrow Valor real: 100 (y_0)
+  - 11:00 \rightarrow NaN
+  - 12:00 \rightarrow NaN
+  - 13:00 \rightarrow Valor real: 160 (y_1)
+
+La diferencia total es +60 en 3 pasos temporales (+20 por hora). La
+interpolación asigna:
+
+  - 11:00 \rightarrow 100 + 20 = 120
+  - 12:00 \rightarrow 120 + 20 = 140
+
+2. ¿Produce Data Leakage?
+
+SÍ, rotundamente sí.
+
+La interpolación lineal produce Look-ahead Bias (sesgo de anticipación) por una
+razón muy sencilla:
+
+Para saber el valor de las 11:00 o las 12:00, la interpolación necesita conocer
+obligatoriamente el dato de las 13:00 (un dato que está en el futuro).
+
+¿Por qué es un problema en Machine Learning / Series Temporales?
+
+1.  En producción no existe: Si estás en tiempo real a las 11:00 y tu sensor de
+    demanda falla, no puedes interpolar linealmente porque el dato de las 13:00
+    aún no ha ocurrido. Tendrías que esperar 2 horas en el futuro para poder
+    estimar el presente.
+2.  Falsas expectativas del modelo: Al entrenar con datos interpolados
+    linealmente, le estás dando al modelo una señal que ya contiene la
+    trayectoria hacia donde va el futuro, haciendo que tus métricas en
+    entrenamiento parezcan artificialmente mejores de lo que serán en la
+    realidad.
+3.  Destruye la causalidad temporal: La regla de oro en series temporales es: la
+    información solo fluye del pasado hacia el futuro, nunca al revés.
+
+Resumen comparativo de tus opciones:
+
+| Método                                | ¿Produce Data Leakage? | ¿Por qué?                                                                                |
+| :------------------------------------ | :--------------------: | :--------------------------------------------------------------------------------------- |
+| **Interpolación Lineal**              | �� **SÍ**               | Utiliza datos posteriores al hueco ($t_{futuro}$) para estimar el presente.              |
+| **Demanda Prevista**                  | �� **NO**               | Fue calculada y publicada por el operador (REE) **antes** de que ocurriera la hora real. |
+| **Demanda Programada**                | �� **NO**               | Procede de las sesiones de mercado cerradas con **antelación**.                          |
+| **Semana Anterior ($t - 7\text{d}$)** | �� **NO**               | Mira estrictamente hacia el **pasado** (168 horas atrás).                                |
+| **Forward Fill (`ffill`)**            | �� **NO**               | Solo propaga el último valor conocido del pasado hacia adelante.                         |
+
+Por esta razón, la estrategia que estás siguiendo (imputar primero con
+prevista/programada y el resto con semana anterior) es metodológicamente mucho
+más rigurosa y correcta que recurrir a la interpolación lineal.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Al analizar la figura y pensar con más detenimiento sobre qué hace exactamente, me di cuenta que podría ser una técnica que introduciese fuga de datos. Al consultarlo, confirmé mis sospechas, por lo que no es una técnica válida para el preprocesamiento. Habla de forward fill, que estaba en los apuntes. Se podría considerar esta técnica, aunque se sepa que no es tan efectiva como las dos técnicas de imputación elegidas, para mostrar un análisis visual comparativo.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Vamos, que para preprocesamiento no se podría elegir la interpolación lineal
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Exacto. Para un proyecto de predicción de series temporales (Forecasting) como
+el tuyo, NO se debe elegir la interpolación lineal.
+
+Si estuvieras en un entorno académico riguroso o en una prueba técnica para un
+puesto de Data Scientist, meter interpolación lineal en este contexto se
+consideraría un fallo grave de diseño.
+
+Las 3 razones por las que queda descartada:
+
+1.  Inviable en producción: Un pipeline de preprocesamiento debe poder
+    ejecutarse en tiempo real. Si tu modelo entra en producción y a las 14:00
+    falla el dato de demanda, no puedes llamar a interpolate() porque requeriría
+    "viajar al futuro" a buscar el dato de las 18:00 para saber qué poner a
+    las 14:00.
+
+2.  Contamina los Lags (retardos): Si luego creas variables como demanda_lag_1
+    (la demanda de la hora anterior), ese retardo ya llevaría "adentro" la
+    pendiente y la información de hacia dónde iba el futuro. El modelo
+    aprendería atajos irreales.
+
+3.  Destruye la forma de la curva eléctrica: La demanda eléctrica es cíclica
+    (sube por la mañana, pico al mediodía, valle por la noche). Trazar una línea
+    recta en un hueco de varias horas crea valores planos o rampas artificiales
+    que no respetan los patrones de consumo.
+
+¿Cuándo sí verás a gente usándola? (La única excepción)
+
+Solo se tolera en dos casos:
+
+  - Micro-huecos despreciables: Por ejemplo, si se cae un sensor de temperatura
+    ambiente durante 1 sola muestra de 5 minutos en una variable secundaria
+    (exógena), donde la física garantiza que la temperatura apenas varió.
+  - Análisis histórico / Business Intelligence (BI): Si no vas a predecir, sino
+    solo a generar un informe del consumo total que hubo en 2021 para el
+    departamento de contabilidad.
+
+Para tu modelo predictivo, la decisión de usar demanda_prevista /
+demanda_programada y caída a la semana anterior es la arquitectura de
+preprocesamiento correcta y defendible.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para confirmar que no es una técnica aceptable para preprocesamiento. Como no hay ningún caso de los que la IA dice que se podría usar para preprocesamiento, no se usa.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vale, pues vamos a cambiar el código de antes y vamos a quitar la interpolación linear por un ffill que ese sí que no produce data leackage
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código actualizado sustituyendo la interpolación lineal por
+ffill() (Forward Fill / propagación del último valor hacia adelante), que es un
+método 100% causal y con cero data leakage:
+
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+import pandas as pd
+
+# 1. Asegurar copia de trabajo ordenada e indexada por fecha_hora
+df_eval = df_horario_orig.copy()
+if 'fecha_hora' in df_eval.columns:
+    df_eval = df_eval.set_index('fecha_hora')
+df_eval = df_eval.sort_index()
+
+# 2. Precalcular las estrategias causales (sin data leakage)
+# Método 1: Demanda Prevista (del operador REE)
+serie_prevista = df_eval['demanda_prevista']
+
+# Método 2: Demanda Programada (mercado diario/P48)
+serie_programada = df_eval['demanda_programada'] if 'demanda_programada' in df_eval.columns else pd.Series(dtype=float)
+
+# Método 3: Semana anterior (t - 7 días / 168 horas atrás)
+serie_semana_ant = pd.Series(
+    (df_eval.index - pd.Timedelta(days=7)).map(df_eval['demanda_real']),
+    index=df_eval.index
+)
+
+# Método 4: Forward Fill (última observación observada arrastrada hacia adelante)
+serie_ffill = df_eval['demanda_real'].ffill()
+
+# 3. Identificar los bloques continuos de NaN
+es_nulo = df_eval['demanda_real'].isna()
+id_bloques = (~es_nulo).cumsum()[es_nulo]
+bloques_nan = [grupo for _, grupo in df_eval[es_nulo].groupby(id_bloques)]
+
+# 4. Crear la figura 2x3
+fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(18, 10), sharey=False)
+axes = axes.flatten()
+
+# Margen de contexto visual alrededor del hueco (24 horas antes y después)
+margen = pd.Timedelta(hours=24)
+
+for i, ax in enumerate(axes):
+    if i < len(bloques_nan):
+        bloque = bloques_nan[i]
+        t_inicio, t_fin = bloque.index[0], bloque.index[-1]
+        n_horas = len(bloque)
+        
+        # Ventana para graficar: contexto + hueco
+        t_zoom_ini = max(df_eval.index.min(), t_inicio - margen)
+        t_zoom_fin = min(df_eval.index.max(), t_fin + margen)
+        ventana = df_eval.loc[t_zoom_ini:t_zoom_fin]
+        
+        # A. Datos reales observados alrededor del hueco
+        ax.plot(ventana.index, ventana['demanda_real'], 
+                label='Demanda Real (observada)', color='black', linewidth=1.8, zorder=5)
+        
+        # B. Demanda Prevista
+        prevista_hueco = serie_prevista.loc[t_inicio:t_fin]
+        if prevista_hueco.notna().any():
+            ax.plot(prevista_hueco.index, prevista_hueco, 
+                    label='Demanda Prevista', color='#1f77b4', linestyle='--', linewidth=2, marker='o', markersize=3)
+
+        # C. Demanda Programada
+        if not serie_programada.empty:
+            programada_hueco = serie_programada.loc[t_inicio:t_fin]
+            if programada_hueco.notna().any():
+                ax.plot(programada_hueco.index, programada_hueco, 
+                        label='Demanda Programada', color='#9467bd', linestyle='-.', linewidth=2, marker='^', markersize=3)
+            
+        # D. Semana anterior (t - 7 días)
+        semana_hueco = serie_semana_ant.loc[t_inicio:t_fin]
+        if semana_hueco.notna().any():
+            ax.plot(semana_hueco.index, semana_hueco, 
+                    label='Semana anterior (t - 7d)', color='#ff7f0e', linestyle='--', linewidth=1.8)
+            
+        # E. Forward Fill (LOCF)
+        ffill_hueco = serie_ffill.loc[t_inicio:t_fin]
+        ax.plot(ffill_hueco.index, ffill_hueco, 
+                label='Forward Fill (ffill)', color='#2ca02c', linestyle=':', linewidth=2.2)
+
+        # Zona sombreada que delimita el hueco original
+        ax.axvspan(t_inicio, t_fin, color='red', alpha=0.1, label='Zona NaN')
+        
+        # Formato de cada subplot
+        ax.set_title(f"Bloque {i+1}: {n_horas} h faltantes ({t_inicio.strftime('%d/%m/%Y %H:h')})", fontsize=11, fontweight='bold')
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%d-%b %Hh'))
+        ax.tick_params(axis='x', rotation=30)
+        ax.grid(True, linestyle='--', alpha=0.5)
+        
+        # Leyenda solo en el primer subplot
+        if i == 0:
+            ax.legend(loc='best', fontsize=8.5)
+    else:
+        fig.delaxes(ax)
+
+plt.suptitle("Comparativa de Imputación Causal (Sin Data Leakage)", fontsize=14, fontweight='bold', y=0.99)
+plt.tight_layout()
+plt.show()
+
+Lo interesante que vas a notar con ffill:
+
+  - Es 100% causal: En tiempo real siempre puedes hacer un ffill porque solo
+    requiere congelar el último dato disponible del pasado.
+  - Limitación en huecos largos: Verás que ffill traza una línea horizontal
+    totalmente plana. Si el hueco dura 1 o 2 horas, funciona muy bien; pero si
+    el hueco dura 8 o 24 horas, ffill ignora si es de día o de noche,
+    demostrando por qué la semana anterior o la prevista son soluciones mucho
+    más ricas para la demanda eléctrica.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Solo se utiliza el código devuelto para cambiar la interpolación lineal por forward fill, ya que incluye la demanda programada que se ha dicho que al final no se va a utilizar para preprocesamiento. Además, después me di cuenta de que todo esto corresponde al EDA, no al preprocesamiento, por lo que se adaptará el código, incluyendo el guardado automático de la figura en la carpeta de figuras.
+\end{iaanalisis}
+
+
+
+
+
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
@@ -2540,7 +3111,6 @@ Es correcto, aunque con variables innecesarias.
 \begin{iaanalisis}
 
 \end{iaanalisis}
-
 
 
 
