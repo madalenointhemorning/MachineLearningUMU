@@ -3097,6 +3097,653 @@ Solo se utiliza el código devuelto para cambiar la interpolación lineal por fo
 
 
 
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+por qué en machine learning buscamos series estacionarias?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Buscamos series estacionarias porque sus propiedades estadísticas básicas —como la media, la varianza y la autocorrelación— no cambian con el paso del tiempo, lo que permite que los modelos aprendan patrones estables y generalicen bien hacia el futuro. [1] (https://www.youtube.com/watch?v=OGxPJfL5lJU&t=490), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+Cuando una serie es estacionaria, el comportamiento que ves hoy se parece lo suficiente al de ayer como para que el modelo no se pierda por culpa de tendencias o cambios bruscos de escala. [1] (https://www.youtube.com/watch?v=zegw5b1TvCs&t=8), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w), [3] (https://www.youtube.com/watch?v=OGxPJfL5lJU&t=490)
+
+Razones clave en machine learning y forecasting
+
+• Patrones consistentes en el tiempo: Si el promedio o la dispersión cambian constantemente (por una tendencia alcista o estacionalidad fuerte), la relación entre el pasado y el futuro cambia según el momento en que mires. [1] (https://www.youtube.com/watch?v=qhIRQGk3u8w), [2] (https://www.youtube.com/watch?v=OGxPJfL5lJU&t=490), [3] (https://rpubs.com/Danaling/492052)
+• Supuestos de modelos clásicos: Muchos métodos estadísticos y de pronóstico —como los modelos ARMA o ARIMA— asumen estacionariedad en su base matemática para estimar parámetros de forma fiable. [1] (https://www.reddit.com/r/datascience/comments/13x08tq/confused_why_we_need_to_make_non_stationary_time/?tl=es-419), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+• Mejor generalización y evitar extrapolaciones absurdas: En modelos supervisados (como árboles, regresiones o redes neuronales) entrenados con ventanas pasadas (lags), si la serie crece sin parar, el modelo puede quedarse corto en valores futuros que nunca vio en el entrenamiento. [1] (https://www.youtube.com/watch?v=MlktVhReO0E&t=697), [2] (https://rpubs.com/Danaling/492052)
+• Estabilidad en el entrenamiento: Mantener una escala y varianza estables evita que unos tramos dominen el aprendizaje o que los gradientes y ajustes se vuelvan erráticos. [1] (https://www.aprendemachinelearning.com/pronostico-de-series-temporales-con-redes-neuronales-en-python/), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+
+¿Qué pasa si tu serie no es estacionaria?
+
+No es el fin del mundo: en la práctica casi ninguna serie real (ventas, precios, tráfico web) nace estacionaria. Lo habitual es transformarla antes de entrenar (por ejemplo, aplicando diferenciación, logaritmos o quitando estacionalidad) y luego revertir la transformación para obtener la predicción final. [1] (https://www.dane.gov.co/index.php/actualidad-dane/3886-que-tipo-de-datos-usa-en-su-vida-cotidiana-3?highlight=WyJwcm9kdWN0byIsInByb2R1Y3RvcyIsInByb2R1Y3RpdmlkYWQiLCJwcm9kdWN0aXZhcyIsInByb2R1Y3Rpdm8iLCJwcm9kdWN0aXZhIiwicHJvZHVjdCIsInByb2R1Y3Rpdm9zIiwicHJvZHVjdGVyIiwiaW50ZXJubyJd), [2] (https://www.youtube.com/watch?v=zegw5b1TvCs&t=8), [3] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+Si me cuentas qué tipo de datos estás modelando (por ejemplo, ventas, sensores o finanzas) y qué algoritmo piensas usar, te digo cómo comprobar la estacionariedad y qué transformación encaja mejor.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Explica que la razón principal es porque propiedades estadísticas como la media, la varianza y la autocorrelación no varían con el paso del tiempo y defiende la transformación antes de entrenar el modelo y después aplicar una reversión (iba a ser la siguiente consulta, pero ya lo ha resuelto en esta).
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+qué implica una estacionariedad de primer orden y una estacionariedad de segundo orden en series temporales?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En series temporales, la estacionariedad de primer orden significa que la media de la serie es constante en el tiempo, mientras que la estacionariedad de segundo orden (también llamada estacionariedad débil) exige además que la varianza sea finita y constante, y que la autocovarianza entre dos instantes dependa solo del desfase o distancia entre ellos y no del momento exacto. [1] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [2] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal), [3] (https://www.youtube.com/watch?v=zK7bqaoNNN0&t=462)
+
+1. Estacionariedad de primer orden
+
+Se refiere al primer momento estadístico (la esperanza o media) de la variable en cada instante \(t\): [1] (https://www.youtube.com/watch?v=zK7bqaoNNN0&t=462)
+• Media constante: \(\mathbb{E}[Y_t] = \mu\) para todo \(t\). [1] (https://www.youtube.com/watch?v=uRR-dYQ8NpA&t=1), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+• Qué implica en la práctica: La serie no sube ni baja de forma sistemática a largo plazo. Si hay una tendencia creciente, decreciente o un cambio de nivel permanente, no cumple este orden. [1] (https://www.youtube.com/watch?v=qhIRQGk3u8w), [2] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+• Limitación: Cumplir solo el primer orden no basta para modelar bien la volatilidad o la memoria temporal, porque la dispersión o la dependencia entre periodos pueden seguir cambiando. [1] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+
+2. Estacionariedad de segundo orden (o estacionariedad débil)
+
+Amplía la condición anterior añadiendo los momentos de segundo orden: [1] (https://espanol.libretexts.org/Bookshelves/Estadisticas/Libro%3A_Analisis_de_Series_Temporales_(Aue)/1%3A_Conceptos_b%C3%A1sicos_en_series_de_tiempo/1.2%3A_Series_de_Tiempo_Estacionarias)
+• Media constante: \(\mathbb{E}[Y_t] = \mu\) para todo \(t\). [1] (https://www.youtube.com/watch?v=uRR-dYQ8NpA&t=1), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w)
+• Varianza finita y constante: \(\text{Var}(Y_t) = \sigma^2 < \infty\) para todo \(t\) (homocedasticidad). La amplitud de las fluctuaciones alrededor de la media no se ensancha ni se estrecha con el tiempo. [1] (https://www.youtube.com/watch?v=qhIRQGk3u8w), [2] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+• Autocovarianza dependiente solo del rezago: \(\text{Cov}(Y_t, Y_{t-k}) = \gamma_k\) para cualquier desfase \(k\). La relación lineal entre dos valores separados \(k\) pasos es la misma hoy que hace diez periodos. [1] (https://ocw.unican.es/pluginfile.php/1093/course/section/682/tema8.pdf), [2] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+• Qué implica en la práctica: Es el estándar habitual en modelos clásicos como ARMA, ARIMA o SARIMA. Permite estimar medias, varianzas y autocorrelaciones muestrales de forma estable y hacer pronósticos válidos. [1] (https://ocw.unican.es/pluginfile.php/1093/course/section/682/tema8.pdf), [2] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [3] (https://www.youtube.com/watch?v=uRR-dYQ8NpA&t=1), [4] (https://datasciencepythonblog.net/la-estacionariedad-de-series-temporales-statsmodels/)
+
+Diferencia clave entre ambas
+
+• Primer orden: controla el centro (la media).
+• Segundo orden: controla el centro, la dispersión y la estructura de dependencia (media, varianza y autocovarianzas). Toda serie estacionaria de segundo orden es también de primer orden, pero no al revés. [1] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [2] (https://www.youtube.com/watch?v=qhIRQGk3u8w), [3] (https://www.youtube.com/watch?v=zK7bqaoNNN0&t=462), [4] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+Para profundizar en este supuesto y su aplicación práctica, puedes consultar la guía de estacionariedad en series temporales de MetricGate o el repaso de estacionariedad y componentes de series temporales de Formación Escapa. [1] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [2] (https://escapa.es/tema-99-series-temporales-analisis-de-las-series-temporales-y-sus-componentes-las-variaciones-estacionales-metodos-de-determinacion-de-tendencias-desestacionalizacion-de-una-serie-temporal)
+Si estás trabajando con un caso concreto, dime:
+• Qué tipo de datos estás analizando (por ejemplo, ventas, precios financieros, temperatura o tráfico)
+• Si ya has notado tendencia, estacionalidad o cambios en la volatilidad
+• Qué modelo o prueba (como Dickey-Fuller aumentado o diferenciación) quieres aplicar
+Con eso podemos ver cómo comprobarlo y transformar la serie si hace falta.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Básicamente estacionariedad de primer orden implica que la media sea constante durante el tiempo, mientras que para segundo orden implica que se mantenga la media constante pero también la varianza constante, además de que la autocovarianza no varía con el tiempo. Sin embargo, no entiendo a qué se refiere con que la autocovarianza es dependiente solo del rezago, por lo que lo pregunto en el siguiente mensaje.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+no he entendido lo que pretendes expresar de la autocovarianza en el segundo orden con que no varía con el tiempo y que es dependiente solo del rezago.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La autocovarianza mide cómo se relacionan dos valores de la misma serie separados por un intervalo de tiempo (por ejemplo, el valor de hoy frente al de ayer, o el de enero frente al de marzo).
+Que «no varíe con el tiempo» significa que esa relación depende solo de cuántos pasos haya de separación entre ambos datos, y no de la fecha concreta.
+
+Un ejemplo cotidiano: la temperatura diaria
+
+Imagina la temperatura de tu ciudad:
+• La relación entre hoy y mañana (separación de 1 día) es muy fuerte: si hoy hace calor, es muy probable que mañana también haga calor.
+• La relación entre hoy y dentro de 6 meses (separación de 180 días) es muy distinta: saber qué tiempo hace hoy no te dice si hará calor dentro de medio año (de hecho, será la estación opuesta).
+Si la autocovarianza es estacionaria, significa que la fuerza de la relación entre «hoy y mañana» es exactamente la misma en 2020, en 2024 y en 2026. Es decir, las «reglas del juego» de cómo un día influye en el siguiente no cambian con los años; solo importan los días de distancia entre ellos.
+
+¿Cuándo NO se cumple esto?
+
+Imagina una serie de ventas de una tienda que siempre tiene media 100 y varianza 10, pero:
+• En 2024, las ventas de un día no tienen nada que ver con las del día anterior (son totalmente aleatorias).
+• En 2026, si un día se vende mucho, al día siguiente también se vende mucho (hay «inercia» o memoria).
+Aunque la media y la varianza sigan siendo iguales, la autocovarianza ha cambiado entre 2024 y 2026. Por tanto, no es estacionaria de segundo orden, porque la forma en que los datos se conectan entre sí ha cambiado con el tiempo.
+
+¿Te queda más clara así la idea, o quieres que veamos cómo se traduce esto en una gráfica de autocorrelación (ACF)?
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con el ejemplo queda claro a qué se refería en el mensaje anterior. Básicamente la forma en que los datos se relacionan entre sí no cambia con el paso del tiempo, sino que depende únicamente de la distancia temporal entre dos observaciones
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+demanda_dif1 = demanda_vis.diff().dropna() demanda_dif7 =
+demanda_vis.diff(7).dropna()
+
+Tengo esas dos diferenciaciones y quiero mostarlo comparado con el histograma
+original como hacía este código:
+
+_, axs = plt.subplots(1, 2, figsize=(15, 5)) series = [google_serie,google_dif]
+titulos = ['Original','Diferenciación'] axs = axs.flatten() sns.set(font_scale
+= 1) for df, ax, titulo in zip(series,axs,titulos):
+sns.histplot(df,kde=True,stat='count', ax=ax) ax.set_title(titulo)
+ax.set_xlabel('Cotización al cierre') ax.get_legend().set_visible(False)
+plt.show()
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código adaptado a una cuadrícula de 1 fila y 3 columnas (1x3).
+
+Además, he añadido una comprobación (if ax.get_legend()) porque en histplot sin
+el parámetro hue, ax.get_legend() devuelve None y suele provocar un error
+(AttributeError):
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. Calcular las diferenciaciones
+demanda_dif1 = demanda_vis.diff().dropna()
+demanda_dif7 = demanda_vis.diff(7).dropna()
+
+# 2. Configurar la figura para 3 gráficos
+fig, axs = plt.subplots(1, 3, figsize=(18, 5))
+series = [demanda_vis, demanda_dif1, demanda_dif7]
+titulos = ['Demanda Original', 'Diferenciación (d=1)', 'Diferenciación semanal (d=7)']
+x_labels = ['Demanda', 'Δ Demanda (t - 1)', 'Δ Demanda (t - 7)']
+
+axs = axs.flatten()
+sns.set_theme(font_scale=1)
+
+# 3. Dibujar los histogramas
+for serie, ax, titulo, x_lab in zip(series, axs, titulos, x_labels):
+    sns.histplot(serie, kde=True, stat='count', ax=ax)
+    ax.set_title(titulo)
+    ax.set_xlabel(x_lab)
+    ax.set_ylabel('Frecuencia')
+    
+    # Ocultar leyenda de forma segura si existe
+    if ax.get_legend() is not None:
+        ax.get_legend().set_visible(False)
+
+plt.tight_layout()
+plt.show()
+
+Qué observarás en los gráficos:
+
+  - Original: Probablemente muestre una distribución con asimetría o bimodal
+    (por el efecto de los fines de semana vs. laborables).
+  - Diferenciación (d=1): Centrada alrededor de 0, capturando las variaciones de
+    un día para otro.
+  - Diferenciación semanal (d=7): También centrada en 0, pero suele tener una
+    campana más estrecha y simétrica (cercana a una distribución normal) porque
+    elimina la fuerte estacionalidad semanal de la demanda eléctrica.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código es correcto, muestra las 3 figuras que se pedían, pero agrega varias líneas innecesarias y falta guardar la figura como se está haciendo con todas las partes del EDA (obviamente la IA desconocía esto último) por lo que se cambia ligeramente el código.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+ahora con el ACF de la serie diferenciada, como hace esto:
+
+plt.figure(figsize=(10, 6)) sm.graphics.tsa.plot_acf(google_dif, lags=50)
+plt.title('Función de Autocorrelación (ACF) de la serie diferenciada')
+plt.xlabel('Lags') plt.ylabel('Autocorrelación') plt.show()
+
+Pero juntando ambos
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para graficar ambos ACF juntos en una misma figura usamos plt.subplots(1, 2) y
+le pasamos el argumento ax= a la función plot_acf() para indicarle en qué panel
+dibujar cada uno:
+
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+
+# 1. Crear la figura con 1 fila y 2 columnas
+fig, axs = plt.subplots(1, 2, figsize=(16, 5))
+
+# 2. ACF para la diferenciación simple (d=1)
+sm.graphics.tsa.plot_acf(demanda_dif1, lags=50, ax=axs[0], title='ACF - Diferenciación ordinaria (d=1)')
+axs[0].set_xlabel('Lags (Días)')
+axs[0].set_ylabel('Autocorrelación')
+
+# 3. ACF para la diferenciación semanal (d=7)
+sm.graphics.tsa.plot_acf(demanda_dif7, lags=50, ax=axs[1], title='ACF - Diferenciación estacional (d=7)')
+axs[1].set_xlabel('Lags (Días)')
+axs[1].set_ylabel('Autocorrelación')
+
+plt.tight_layout()
+plt.show()
+
+Qué debes buscar al comparar ambos:
+
+  - En d=1: Es muy probable que veas picos significativos (que sobresalen de la
+    banda azul sombreada) en los retardos múltiplos de 7
+    (lags 7, 14, 21, 28...). Esto confirma que una diferenciación de orden 1 por
+    sí sola no elimina el ciclo semanal de la demanda eléctrica.
+  - En d=7: Esos picos en los múltiplos de 7 deberían desaparecer o reducirse
+    drásticamente dentro de las bandas de confianza, indicando que se ha
+    eliminado la estacionalidad semanal.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La estructura para juntar ambos gráficos con subplots es correcta. Sin embargo, al ejecutarlo dio error porque siguió el ejemplo que le pasé (que usaba statsmodels como sm), pero luego comprobé que en mi código original se usa otra librería para el ACF, por lo que hay que cambiarlo. Además, mantuvo lags=50 tal como venía en el código de ejemplo, aunque es mejor dejarlo en 35 para que coincidiera con la escala del gráfico de la serie original. En la siguiente consulta se va a pasar cómo se hacía este ACF del EDA para que siga un estilo parecido.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+esa librería no uses, ya uso otra:
+
+plot_acf(demanda_vis, lags=35, ax=axes[0], color=AZUL, vlines_kwargs={"colors":
+AZUL})
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código usando directamente tu función plot_acf importada y
+manteniendo tus argumentos y variable de color AZUL:
+
+fig, axes = plt.subplots(1, 2, figsize=(16, 5))
+
+# 1. ACF para diferenciación de orden 1 (d=1)
+plot_acf(
+    demanda_dif1, 
+    lags=35, 
+    ax=axes[0], 
+    color=AZUL, 
+    vlines_kwargs={"colors": AZUL},
+    title="ACF - Diferenciación (d=1)"
+)
+axes[0].set_xlabel("Lags (Días)")
+axes[0].set_ylabel("Autocorrelación")
+
+# 2. ACF para diferenciación estacional (d=7)
+plot_acf(
+    demanda_dif7, 
+    lags=35, 
+    ax=axes[1], 
+    color=AZUL, 
+    vlines_kwargs={"colors": AZUL},
+    title="ACF - Diferenciación estacional (d=7)"
+)
+axes[1].set_xlabel("Lags (Días)")
+axes[1].set_ylabel("Autocorrelación")
+
+plt.tight_layout()
+plt.show()
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Ahora sí es correcto. Solo hay que cambiar un poco los labels y guardar la figura automáticamente. Más adelante se vio que 35 eran pocos lags para poder ver si el comportamiento era correcto y se amplió.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La diferenciación estacional la voy a poder hacer en sktforecast
+automáticamente? Es que creo que solo admite 1 o 2 el diff
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes toda la razón en sospechar: tu intuición es totalmente correcta.
+
+En skforecast, el parámetro differentiation indica el orden de diferenciación
+ordinaria (d=1 o d=2). No es una diferenciación estacional (s=7).
+
+Si pusieras differentiation=7, skforecast no restaría la semana anterior
+(y_t - y_{t-7}); lo que haría sería diferenciar 7 veces consecutivas
+(1-B)^7 y_t, lo cual destruiría por completo la señal de tu serie temporal.
+
+¿Por qué NO necesitas hacer diferenciación estacional en skforecast?
+
+La diferenciación estacional (D=1, s=7) es obligatoria en modelos estadísticos
+lineales como SARIMA. Sin embargo, skforecast está diseñado para modelos de
+Machine Learning (LightGBM, XGBoost, CatBoost, Random Forest, etc.), y estos
+abordan la estacionalidad de forma muy distinta:
+
+1.  A través de los Lags (retardos): En vez de restar la serie de hace 7 días,
+    simplemente le pasas el valor de hace 7 días como una columna de entrada
+    (feature). El árbol de decisión aprende de forma no lineal la relación entre
+    el día de hoy y el mismo día de la semana pasada.
+2.  A través de variables de calendario: Añadiendo variables exógenas como el
+    día_semana (0=Lunes, 6=Domingo) o es_fin_de_semana.
+
+La mejor práctica con skforecast:
+
+Lo habitual y más potente para series como la demanda eléctrica es:
+
+  - differentiation=1: Le quitas la tendencia general para que los árboles de
+    decisión puedan extrapolar en el futuro.
+  - Lags estratégicos: Le das los retardos recientes y el retardo semanal (ej.
+    incluir el lag 7 y 14).
+
+Ejemplo de cómo se configura en skforecast:
+
+from skforecast.recursive import ForecasterRecursive
+from lightgbm import LGBMRegressor
+
+# Lags: últimos 7 días + el mismo día de hace 2 semanas
+lags_seleccionados = [1, 2, 3, 4, 5, 6, 7, 14]
+
+forecaster = ForecasterRecursive(
+    regressor=LGBMRegressor(random_state=123),
+    lags=lags_seleccionados,
+    differentiation=1  # <-- Esto elimina la tendencia automáticamente (d=1)
+)
+
+# skforecast se encarga de diferenciar d=1 antes de entrenar
+# y de revertir la diferenciación automáticamente al hacer .predict()
+
+En resumen:
+
+  - Para el análisis exploratorio (ACF/PACF, tests de estacionariedad, SARIMA):
+    Es genial que hayas visto que d=7 estabiliza la serie.
+  - Para entrenar con skforecast: Usa differentiation=1 (o ninguna) y deja que
+    la estacionalidad semanal la aprendan los lags (7, 14...) y el día de la
+    semana.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Esto confirma la sospecha de que no se iba a poder realizar de forma nativa. En la teoría habíamos visto diferenciaciones de primer o segundo orden, pero no una diferenciación estacional personalizada. Por tanto, capturar este patrón dependerá directamente de los retardos (lags) que le configuremos al modelo. También recomienda usar variables exógenas como los días de la semana y si es fin de semana. La primera opción parece muy recomendable hacerla. Dice de seguir usando differentiation=1. Aunque en el EDA da indicios de que es buena idea, no estaría mal en el modelado hacer una ejecución rápida y comprobar si afecta positivamente esto.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+qué mide en machine learning series temporales un ACF?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En series temporales y machine learning, un ACF (Función de Autocorrelación) mide el grado de correlación lineal entre una serie temporal y sus propios valores pasados (retardos o lags).
+En otras palabras, responde a la pregunta: ¿Cuánto se parece el valor de hoy al de ayer, al de hace dos días, al de la semana pasada, etc.?
+
+¿Para qué sirve en la práctica?
+
+• Detectar patrones y estacionalidad: Si hay picos altos que se repiten cada cierto número de retardos (por ejemplo, cada 7 días o cada 12 meses), confirma que existe estacionalidad.
+• Identificar tendencias: Si los valores de autocorrelación disminuyen muy lentamente a medida que aumentan los retardos, indica que la serie tiene una tendencia y no es estacionaria.
+• Elegir hiperparámetros en modelos clásicos: En modelos como ARIMA, el gráfico ACF ayuda a determinar el orden del componente de media móvil (q), observando en qué retardo la correlación cae bruscamente dentro de la banda de confianza (zona de ruido).
+• Seleccionar features (características): En modelos de machine learning tabular (como XGBoost o Random Forest), te indica qué valores pasados (lags) tienen mayor poder predictivo para incluirlos como variables de entrada.
+
+Cómo interpretar sus valores (van de -1 a 1)
+
+• Cercano a 1: Correlación positiva fuerte (si el valor pasado subió, el actual tiende a subir).
+• Cercano a -1: Correlación negativa fuerte (si el valor pasado subió, el actual tiende a bajar).
+• Cercano a 0 (dentro de la banda azul/sombreada): No hay correlación significativa; la relación es puro ruido aleatorio.
+(Nota: A diferencia del PACF —Autocorrelación Parcial—, el ACF mide tanto la relación directa como la indirecta acumulada a través de los retardos intermedios).
+Si estás analizando una serie en concreto, puedes compartir una captura de tu gráfico ACF o contarme qué tipo de datos y modelo estás usando para ayudarte a interpretarlo y elegir los mejores parámetros.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Una consulta a la IA únicamente para poder explicarlo mejor en el notebook y en la memoria en el futuro.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+me faltan variables exógenas. He pensado en día de la semana, si es fin de semana, los días festivos y si eso el mes del año.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Son exactamente las variables exógenas de calendario más importantes para la
+demanda y el precio eléctrico, ya que el consumo cae drásticamente los fines de
+semana y festivos, y tiene una estacionalidad mensual marcada (aire
+acondicionado en verano, calefacción en invierno).
+
+Dado que son variables de calendario (se conocen de antemano para cualquier
+fecha futura), no producen ningún tipo de data leakage y se deben generar antes
+de hacer la partición de Train y Test.
+
+Para los festivos nacionales de España, la librería estándar de Python es
+holidays (pip install holidays).
+
+Aquí tienes cómo crearlas directamente desde el índice:
+
+import holidays
+
+# ==========================================
+# CREACIÓN DE VARIABLES EXÓGENAS DE CALENDARIO
+# ==========================================
+
+# 1. Día de la semana (0 = Lunes, 6 = Domingo)
+df_final['dia_semana'] = df_final.index.dayofweek
+
+# 2. Si es fin de semana (1 si es sábado o domingo, 0 si no)
+df_final['es_fin_de_semana'] = df_final.index.dayofweek.isin([5, 6]).astype(int)
+
+# 3. Mes del año (1 a 12)
+df_final['mes'] = df_final.index.month
+
+# 4. Festivos nacionales en España (1 si es festivo, 0 si no)
+festivos_espana = holidays.country_holidays('ES')
+df_final['es_festivo'] = df_final.index.isin(festivos_espana).astype(int)
+
+# (Opcional recomendado en energía) Festivo o fin de semana:
+# En el mercado eléctrico, los festivos tienen un perfil de consumo idéntico al de un domingo
+df_final['es_festivo_o_finde'] = ((df_final['es_fin_de_semana'] == 1) | (df_final['es_festivo'] == 1)).astype(int)
+
+Flujo completo integrado (desde la unión hasta la partición)
+
+# 1. Asegurar índice y frecuencia diaria
+df_final = df_final.set_index('fecha').asfreq('D')
+
+# 2. Generar variables exógenas
+festivos_espana = holidays.country_holidays('ES')
+
+df_final['dia_semana']        = df_final.index.dayofweek
+df_final['es_fin_de_semana']   = df_final.index.dayofweek.isin([5, 6]).astype(int)
+df_final['mes']               = df_final.index.month
+df_final['es_festivo']        = df_final.index.isin(festivos_espana).astype(int)
+
+# 3. Partición Train / Test
+df_train = df_final.loc['2021-01-01':'2023-06-30']
+df_test  = df_final.loc['2023-07-01':'2023-12-31']
+
+# 4. Verificación
+pct_train = (len(df_train) / len(df_final)) * 100
+pct_test  = (len(df_test) / len(df_final)) * 100
+
+print(f"Entrenamiento: {df_train.index.min().date()} a {df_train.index.max().date()} | {len(df_train)} días ({pct_train:.1f}%)")
+print(f"Test:          {df_test.index.min().date()} a {df_test.index.max().date()} | {len(df_test)} días ({pct_test:.1f}%)")
+print(f"\nColumnas actuales en el dataset ({df_final.shape[1]}):")
+print(df_final.columns.tolist())
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Confirma que las variables exógenas son buenas para la práctica y no producen fuga de datos. Sin embargo, no me ha proporcionado ninguna forma de verificar si se ha realizado correctamente.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+cómo verifico si se han creado correctamente?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para verificar que las variables se han creado correctamente sin errores lógicos
+ni desfases de fechas, puedes hacer estas 3 comprobaciones rápidas:
+
+1. Comprobación visual en fechas clave conocidas
+
+Filtra fechas emblemáticas donde sabes exactamente qué debería salir (Año Nuevo,
+Reyes, Navidad, un fin de semana cualquiera):
+
+# Verificamos fechas conocidas (festivos fijos y fines de semana)
+fechas_control = ['2021-01-01', '2021-01-06', '2021-01-09', '2021-01-10', '2021-12-25']
+columnas_check = ['dia_semana', 'es_fin_de_semana', 'mes', 'es_festivo']
+
+print(df_final.loc[fechas_control, columnas_check])
+
+Qué deberías ver:
+
+  - 2021-01-01 (Viernes): dia_semana: 4, es_fin_de_semana: 0, mes: 1,
+    es_festivo: 1 (Año Nuevo).
+  - 2021-01-06 (Miércoles): dia_semana: 2, es_fin_de_semana: 0, mes: 1,
+    es_festivo: 1 (Reyes).
+  - 2021-01-09 (Sábado): dia_semana: 5, es_fin_de_semana: 1, mes: 1,
+    es_festivo: 0.
+  - 2021-01-10 (Domingo): dia_semana: 6, es_fin_de_semana: 1, mes: 1,
+    es_festivo: 0.
+  - 2021-12-25 (Sábado): dia_semana: 5, es_fin_de_semana: 1, mes: 12,
+    es_festivo: 1 (Navidad).
+
+2. Validaciones automáticas de coherencia (asserts)
+
+Ejecuta estas comprobaciones lógicas. Si no devuelven ningún error, todo es 100%
+coherente:
+
+# 1. Rango de día de la semana (debe ser 0 a 6)
+assert df_final['dia_semana'].between(0, 6).all(), "Error en día de la semana"
+
+# 2. Rango de meses (debe ser 1 a 12)
+assert df_final['mes'].between(1, 12).all(), "Error en mes"
+
+# 3. Fin de semana debe ser 1 SI Y SOLO SI el día es 5 o 6
+coherencia_finde = (df_final['es_fin_de_semana'] == 1) == (df_final['dia_semana'].isin([5, 6]))
+assert coherencia_finde.all(), "Discrepancia entre es_fin_de_semana y dia_semana"
+
+# 4. Comprobar que no se generó ningún valor nulo
+assert df_final[columnas_check].isna().sum().sum() == 0, "Hay valores nulos en las nuevas variables"
+
+print("✅ Todas las comprobaciones lógicas automáticas han pasado con éxito.")
+
+3. Conteo y lista de festivos detectados
+
+En España hay entre 10 y 14 festivos nacionales al año (por tanto, en 3 años
+debes tener entre 30 y 45 festivos marcados):
+
+# Contar el total de festivos
+total_festivos = df_final['es_festivo'].sum()
+print(f"Total de días festivos detectados: {total_festivos}")
+
+# Listar los primeros 10 días detectados como festivos con su nombre
+import holidays
+es_holidays = holidays.country_holidays('ES')
+
+print("\nMuestra de festivos detectados:")
+for fecha in df_final[df_final['es_festivo'] == 1].index[:10]:
+    print(f"- {fecha.date()} ({fecha.day_name()}): {es_holidays.get(fecha)}")
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Los festivos no son correctos, está saliendo vacío, por lo que no se acepta el código. Al ver el problema comparándolo con el EDA, que sí funcionaba, se vio que no se había añadido los años como parámetro.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Cómo quito el warning?
+
+C:\Users\Usuario\AppData\Local\Temp\ipykernel_8988\3139613183.py:8: FutureWarning: The behavior of 'isin' with dtype=datetime64[ns] and castable values (e.g. strings) is deprecated. In a future version, these will not be considered matching by isin. Explicitly cast to the appropriate dtype before calling isin instead.
+df_final['es_festivo'] = df_final.index.isin(festivos_espana).astype(int)
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Ese aviso (FutureWarning) ocurre porque:
+
+  - El índice de tu tabla (df_final.index) tiene formato datetime64[ns] (marcas
+    de tiempo con fecha y hora).
+  - El objeto de la librería holidays guarda las fechas como objetos
+    datetime.date estándar de Python (solo año-mes-día).
+
+Pandas actualmente hace la conversión "al vuelo" de forma automática (por eso el
+código te funcionó), pero te avisa de que en futuras versiones exigirá que ambos
+tengan exactamente el mismo tipo de dato.
+
+La solución limpia (sin avisos)
+
+Basta con convertir la lista de fechas festivas a pd.to_datetime antes de usar
+.isin():
+
+import holidays
+
+# 1. Obtener festivos de España
+festivos_espana = holidays.country_holidays('ES')
+
+# 2. Convertir las fechas de los festivos al mismo tipo que tu índice (datetime64)
+fechas_festivas = pd.to_datetime(list(festivos_espana.keys()))
+
+# 3. Ahora el .isin compara exactamente el mismo tipo de dato (sin avisos)
+df_final['es_festivo'] = df_final.index.isin(fechas_festivas).astype(int)
+
+Al igualar los tipos de antemano, Pandas realiza la comparación de forma nativa,
+más rápida y sin mostrar ningún warning.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se ha arreglado, se acepta (no el código entero, sino la solución).
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+dame alguna fecha más para comprobar que me lo has dado todo del mes 1
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes una selección variada distribuida a lo largo de los 3 años y
+diferentes meses (Semana Santa, verano, otoño, puentes de diciembre y días
+laborables ordinarios para contrastar):
+
+# Fechas repartidas por todo el calendario (2021, 2022 y 2023)
+fechas_control = [
+    '2021-04-02',  # Viernes Santo (abril, festivo con fecha móvil)
+    '2021-05-01',  # Día del Trabajo (mayo, festivo que cayó en sábado)
+    '2021-07-14',  # Miércoles ordinario (julio, laborable común)
+    '2022-03-20',  # Domingo ordinario (marzo, fin de semana común)
+    '2022-08-15',  # Asunción de la Virgen (agosto, festivo en lunes)
+    '2022-10-12',  # Fiesta Nacional de España (octubre, festivo en miércoles)
+    '2023-09-22',  # Viernes ordinario (septiembre, laborable común)
+    '2023-11-01',  # Todos los Santos (noviembre, festivo en miércoles)
+    '2023-12-06',  # Día de la Constitución (diciembre, festivo en miércoles)
+    '2023-12-08'   # Inmaculada Concepción (diciembre, festivo en viernes)
+]
+
+columnas_check = ['dia_semana', 'es_fin_de_semana', 'mes', 'es_festivo']
+
+# Mostramos el resultado
+print(df_final.loc[fechas_control, columnas_check])
+
+Lo que deberías observar exactamente:
+
+| Fecha          | Día real  | `dia_semana` (0=Lunes, 6=Dom) | `es_fin_de_semana` | `mes`  | `es_festivo` | Evento                     |
+| :------------- | :-------- | :---------------------------: | :----------------: | :----: | :----------: | :------------------------- |
+| **2021-04-02** | Viernes   | **4**                         | 0                  | **4**  | **1**        | Viernes Santo              |
+| **2021-05-01** | Sábado    | **5**                         | **1**              | **5**  | **1**        | Día del Trabajo (en finde) |
+| **2021-07-14** | Miércoles | **2**                         | 0                  | **7**  | **0**        | Día laborable cualquiera   |
+| **2022-03-20** | Domingo   | **6**                         | **1**              | **3**  | **0**        | Domingo común              |
+| **2022-08-15** | Lunes     | **0**                         | 0                  | **8**  | **1**        | Festivo nacional en agosto |
+| **2022-10-12** | Miércoles | **2**                         | 0                  | **10** | **1**        | Fiesta Nacional            |
+| **2023-09-22** | Viernes   | **4**                         | 0                  | **9**  | **0**        | Día laborable cualquiera   |
+| **2023-11-01** | Miércoles | **2**                         | 0                  | **11** | **1**        | Todos los Santos           |
+| **2023-12-06** | Miércoles | **2**                         | 0                  | **12** | **1**        | Constitución               |
+| **2023-12-08** | Viernes   | **4**                         | 0                  | **12** | **1**        | Inmaculada                 |
+
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para tener más fechas en la verificación manual.
+\end{iaanalisis}
+
+
+
 
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
@@ -3111,7 +3758,6 @@ Solo se utiliza el código devuelto para cambiar la interpolación lineal por fo
 \begin{iaanalisis}
 
 \end{iaanalisis}
-
 
 
 
