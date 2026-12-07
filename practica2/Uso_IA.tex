@@ -3877,6 +3877,513 @@ Antes de autorizar el cambio en el notebook entregable se contrastó el flujo co
 
 
 
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+he guardado de esta forma los datasets:
+
+Guardar los datasets preprocesados en archivos CSV (para usarlos en 03_modelado)
+
+df_train.to_csv("../data/processed/train.csv", index=True)
+df_test.to_csv("../data/processed/test.csv", index=True)
+df_final.to_csv("../data/processed/serie_completa.csv", index=True)
+pd.Series(dias_observados,
+name='fecha').to_csv("../data/processed/dias_observados.csv", index=False)
+
+¿Debería de cargarlos de alguna forma especial?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, totalmente. En series temporales hay una trampa muy típica al guardar y
+cargar con Pandas:
+
+1.  El índice se convierte en texto: Al hacer to_csv(index=True), tu índice
+    temporal (fecha) se guarda como la primera columna de texto normal y
+    corriente.
+2.  Se pierde la frecuencia: Pandas «olvida» que los datos van día a día (pierde
+    el atributo freq='D'). Si luego le pasas ese DataFrame directamente a
+    librerías como skforecast o statsmodels, te va a escupir un error o una
+    advertencia roja enorme exigiendo que el índice sea un DatetimeIndex con
+    frecuencia regular declarada.
+
+Por tanto, no puedes hacer un simple pd.read_csv(). Tienes que cargarlos
+haciendo tres cosas a la vez:
+
+1.  index_col='fecha' (o index_col=0): Para que esa columna vuelva a ser el
+    índice y no una variable más.
+2.  parse_dates=True: Para que lo convierta de texto plano a formato fecha
+    (datetime64).
+3.  .asfreq('D'): Para decirle explícitamente a Pandas que los saltos son
+    diarios de forma estricta.
+
+Para dias_observados.csv, como lo guardaste con index=False, se carga como
+columna normal y solo hay que parsear la fecha.
+
+El código exacto para cargarlos como es debido:
+
+# Carga de los datasets con índice temporal y frecuencia diaria obligatoria
+df_train = pd.read_csv(DATA_PATH_TRAIN, index_col='fecha', parse_dates=True).asfreq('D')
+df_test = pd.read_csv(DATA_PATH_TEST, index_col='fecha', parse_dates=True).asfreq('D')
+df_completo = pd.read_csv(DATA_PATH_SERIE, index_col='fecha', parse_dates=True).asfreq('D')
+
+# Carga de días observados como serie de fechas
+dias_observados = pd.to_datetime(pd.read_csv(DATA_PATH_OBSERVADOS)['fecha'])
+
+¿Cómo comprobar que están perfectamente cargados?
+
+Pon esto justo debajo de la carga:
+
+assert isinstance(df_train.index, pd.DatetimeIndex), "El índice de df_train no es tipo fecha"
+assert df_train.index.freqstr == 'D', "df_train no tiene frecuencia diaria ('D') asignada"
+
+Si pasa esos assert sin quejarse, tus datos están blindados y listos para
+meterlos en cualquier modelo de series temporales sin sorpresas.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Cargan correctamente con este código. Veo interesante los dos assert, pero solo lo ha puesto para el train, habría que preguntar si habría que usarlo también para el test y la serie final.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+el assert ese a todos o a cuáles?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Ponle los assert de índice y frecuencia a los tres DataFrames con serie temporal
+(df_train, df_test y df_completo).
+
+A dias_observados no se le pone frecuencia diaria porque no la tiene (es solo
+una lista suelta de fechas válidas, no una serie temporal continua con saltos
+regulares). A ese le basta comprobar que sus elementos son tipo fecha y que no
+está vacío.
+
+Aquí tienes el bloque completo de comprobaciones para dejarlo redondo:
+
+# Comprobación de que el índice es DatetimeIndex y mantiene la frecuencia diaria ('D')
+for nombre, df in [('df_train', df_train), ('df_test', df_test), ('df_completo', df_completo)]:
+    assert isinstance(df.index, pd.DatetimeIndex), f"El índice de {nombre} no es DatetimeIndex"
+    assert df.index.freqstr == 'D', f"{nombre} no tiene frecuencia diaria ('D') asignada"
+    assert not df.index.has_duplicates, f"{nombre} tiene fechas duplicadas"
+
+# Comprobación para la lista de días observados
+assert pd.api.types.is_datetime64_any_dtype(dias_observados), "dias_observados no tiene formato fecha"
+assert len(dias_observados) > 0, "dias_observados está vacío"
+
+Con este bucle de 3 líneas te aseguras de una tacada de que los tres DataFrames
+están listos para skforecast sin repetir el mismo código tres veces.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Acepto para las tres series, la cuarta de los días observados la comprobación me es indiferente, además de la de datos duplicados, ya que se comprobó en el EDA que no hay.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+DATA_PATH_TRAIN = Path("../data/processed/train.csv") DATA_PATH_TEST =
+Path("../data/processed/test.csv") DATA_PATH_SERIE =
+Path("../data/processed/serie_completa.csv") DATA_PATH_OBSERVADOS =
+Path("../data/processed/dias_observados.csv")
+
+Alternativas si se ejecuta desde la raíz del proyecto
+
+if not DATA_PATH_TRAIN.exists(): DATA_PATH_TRAIN =
+Path("data/processed/train.csv") if not DATA_PATH_TEST.exists(): DATA_PATH_TEST
+= Path("data/processed/test.csv") if not DATA_PATH_SERIE.exists():
+DATA_PATH_SERIE = Path("data/processed/serie_completa.csv") if not
+DATA_PATH_OBSERVADOS.exists(): DATA_PATH_OBSERVADOS =
+Path("data/processed/dias_observados.csv")
+
+df_train = pd.read_csv(DATA_PATH_TRAIN, parse_dates=['fecha'],
+index_col='fecha').asfreq('D') df_test = pd.read_csv(DATA_PATH_TEST,
+parse_dates=['fecha'], index_col='fecha').asfreq('D') df_completo =
+pd.read_csv(DATA_PATH_SERIE, parse_dates=['fecha'],
+index_col='fecha').asfreq('D') dias_observados =
+pd.read_csv(DATA_PATH_OBSERVADOS, parse_dates=['fecha'])['fecha']
+
+print( f"✓ Dataset de entrenamiento cargado correctamente con
+{df_train.shape[0]} filas y {df_train.shape[1]} columnas a partir de train.csv."
+) print( f"✓ Dataset de test cargado correctamente con {df_test.shape[0]} filas
+y {df_test.shape[1]} columnas a partir de test.csv." ) print( f"✓ Serie completa
+cargada correctamente con {df_completo.shape[0]} filas y {df_completo.shape[1]}
+columnas a partir de serie_completa.csv." ) print( f"✓ Lista de días observados
+cargada correctamente con {len(dias_observados)} fechas válidas a partir de
+dias_observados.csv." )
+
+assert df_train.shape == ( 911, 21, ), f"Dimensiones inesperadas en train:
+{df_train.shape} (se esperaban 911 filas y 21 columnas)"
+
+assert df_test.shape == ( 184, 21, ), f"Dimensiones inesperadas en test:
+{df_test.shape} (se esperaban 184 filas y 21 columnas)"
+
+assert df_completo.shape == ( 1095, 21, ), f"Dimensiones inesperadas en
+serie_completa: {df_completo.shape} (se esperaban 1095 filas y 21 columnas)"
+
+Comprobación de que el índice es DatetimeIndex y mantiene la frecuencia diaria ('D')
+
+for nombre, df in [('df_train', df_train), ('df_test', df_test), ('df_completo',
+df_completo)]: assert isinstance(df.index, pd.DatetimeIndex), f"El índice de
+{nombre} no es DatetimeIndex" assert df.index.freqstr == 'D', f"{nombre} no
+tiene frecuencia diaria ('D') asignada"
+
+df_train.info() df_test.info() df_completo.info() dias_observados.info()
+
+Necesito de alguna forma tener localizadas las variables exógenas? es que creo que había modelos que había que pasárselo como parámetro o separado, no?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, totalmente. En series temporales es una de las mejores prácticas y
+prácticamente obligatorio para la mayoría de librerías.
+
+¿Por qué lo necesitas?
+
+Dependiendo de la librería que uses para modelar, te pedirán las variables
+exógenas separadas de la variable objetivo (y):
+
+1.  skforecast (la más común con ML en Python):
+    forecaster.fit(y=df_train[TARGET], exog=df_train[EXOG_COLS])
+    forecaster.predict(steps=184, exog=df_test[EXOG_COLS])
+2.  statsmodels (SARIMAX):
+    SARIMAX(endog=df_train[TARGET], exog=df_train[EXOG_COLS])
+3.  Prophet: Exige declarar una a una las variables exógenas con
+    .add_regressor('nombre_columna').
+
+Cómo estructurarlo de forma limpia
+
+Lo ideal es definir explícitamente tu variable objetivo (TARGET) y crear la
+lista de columnas exógenas (EXOG_COLS), pudiendo incluso subdividirlas por tipo
+(calendario vs. generación) por si luego quieres hacer experimentos rápidos (ej.
+probar un modelo solo con variables de calendario vs. con todas).
+
+Añade este bloque a continuación de tus comprobaciones:
+
+# ==========================================
+# DEFINICIÓN DE TARGET Y VARIABLES EXÓGENAS
+# ==========================================
+
+# 1. Definir la variable objetivo (ajústalo según tu caso: 'precio_spot' o 'demanda_real')
+TARGET = 'precio_spot'
+
+# 2. Localizar todas las variables exógenas automáticamente
+EXOG_COLS = [col for col in df_train.columns if col != TARGET]
+
+# (Opcional pero muy útil) Clasificarlas por tipo para pruebas de ablación:
+EXOG_CALENDARIO = ['dia_semana', 'es_fin_de_semana', 'mes', 'es_festivo']  # añade 'es_festivo_o_finde' si la creaste
+EXOG_GENERACION = [col for col in EXOG_COLS if col.startswith('gen_') or col == 'demanda_real']
+
+# 3. Verificación
+print(f"Variable Target: {TARGET}")
+print(f"Total variables exógenas ({len(EXOG_COLS)}): {EXOG_COLS}")
+print(f"  - Calendario ({len(EXOG_CALENDARIO)}): {EXOG_CALENDARIO}")
+print(f"  - Sistema / Generación ({len(EXOG_GENERACION)}): {EXOG_GENERACION}")
+
+assert len(EXOG_COLS) == 20, f"Se esperaban 20 exógenas, hay {len(EXOG_COLS)}"
+
+Ventajas de tenerlo así:
+
+  - Automatización: Si mañana añades una nueva variable (por ejemplo,
+    temperatura o festivo/puente), no tienes que reescribir todo tu pipeline de
+    modelado.
+  - Separación instantánea: Cuando vayas a entrenar, puedes extraer matrices
+    directamente con df_train[EXOG_COLS] y df_test[EXOG_COLS].
+  - Regla de oro de test: Al momento de predecir en test, skforecast o el modelo
+    que uses te exigirá que df_test[EXOG_COLS] contenga los valores futuros de
+    esas exógenas para todo el horizonte de predicción.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Confirma que sí habría que realizar una separación en series temporales, además de que lo confirma específicamente para skforecast.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+me, mae, rsme y mase cuál era su traducción al español
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Las traducciones al español de estas métricas de error en estadística y machine learning son:
+• ME (Mean Error): Error medio (el promedio simple de los errores, conservando su signo). [1] (https://www.reddit.com/r/AskStatistics/comments/1t5a2ng/explaining_rmse_and_mae_difference_to/?tl=es-es), [2] (https://es.linkedin.com/posts/naren-castellon-1541b8101_las-m%C3%A9tricas-mae-mse-rmse-r2-y-mape-son-activity-7071597115369500672-c7SE)
+• MAE (Mean Absolute Error): Error absoluto medio (el promedio del valor absoluto de los errores, en las mismas unidades que los datos). [1] (https://www.datacamp.com/es/tutorial/mean-absolute-error), [2] (https://es.wikipedia.org/wiki/Error_absoluto_medio), [3] (https://es.linkedin.com/posts/naren-castellon-1541b8101_las-m%C3%A9tricas-mae-mse-rmse-r2-y-mape-son-activity-7071597115369500672-c7SE)
+• MSE (Mean Squared Error): Error cuadrático medio (el promedio de los errores elevados al cuadrado, lo que castiga más los fallos grandes). [1] (https://www.bmcsoftware.es/resources/topics/mean-squared-error-r2-and-variance-in-regression-analysis.html), [2] (https://www.reddit.com/r/AskStatistics/comments/1t5a2ng/explaining_rmse_and_mae_difference_to/?tl=es-es), [3] (https://es.linkedin.com/posts/naren-castellon-1541b8101_las-m%C3%A9tricas-mae-mse-rmse-r2-y-mape-son-activity-7071597115369500672-c7SE)
+• RMSE (Root Mean Squared Error): Raíz del error cuadrático medio o error cuadrático medio de la raíz (la raíz cuadrada del MSE, para volver a las unidades originales). [1] (https://www.youtube.com/watch?v=vOb8p1Anf_A&vl=es&t=24), [2] (https://docs.oracle.com/cloud/help/es/pbcs_common/PFUSU/insights_metrics_RMSE.htm), [3] (https://www.datacamp.com/es/tutorial/mean-absolute-error)
+Si quieres profundizar, puedes revisar la guía sobre el Error absoluto medio en DataCamp, el artículo de Error absoluto medio en Wikipedia o la explicación sobre el Error cuadrático medio en BMC. [1] (https://www.datacamp.com/es/tutorial/mean-absolute-error), [2] (https://es.wikipedia.org/wiki/Error_absoluto_medio), [3] (https://www.bmcsoftware.es/resources/topics/mean-squared-error-r2-and-variance-in-regression-analysis.html)
+Si estás evaluando un modelo, dime qué tipo de datos predices o si hay valores atípicos y vemos cuál de estas métricas te conviene más.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para incluirlo en el notebook (y en el futuro posiblemente en el informe). Cometo un error al escribir MSE en vez de MASE, por lo que más adelante lo preguntaré.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+por qué me interesaría en series temporales también calcular el MAE? No es lo mismo que el ME pero haciendo abs()? Qué interés tiene este error si ya tengo el ME?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+No es lo mismo hacer abs(ME) que calcular el MAE, porque en el ME los errores positivos y negativos se anulan entre sí antes de hacer el promedio.
+Si en una serie temporal te equivocas hoy por \(+100\) unidades y mañana por \(-100\) unidades, ambos errores se compensan:
+• ME: \(\frac{+100 + (-100)}{2} = 0\) (parecería que tu modelo es perfecto, aunque falla muchísimo cada día).
+• MAE: \(\frac{\vert{}+100\vert{} + \vert{}-100\vert{}}{2} = 100\) (te muestra la magnitud real de cuánto te estás equivocando de media en cada paso).
+
+¿Para qué sirve cada uno en series temporales?
+
+Ambos se complementan porque miden cosas distintas:
+1. El MAE mide la precisión (magnitud): Te dice cuánto se desvía tu pronóstico de la realidad en promedio, sin importar si te pasas o te quedas corto. Es tu indicador principal para saber si el modelo acierta o no.
+2. El ME mide el sesgo (bias): Te indica si tu modelo tiende sistemáticamente a sobreestimar (ME negativo o positivo, según definas \(y - \hat{y}\)) o a subestimar la serie. Si el ME es cercano a \(0\) pero el MAE es alto, sabes que el modelo no está sesgado, pero tiene mucha varianza o ruido.
+Si estás analizando una serie en concreto, cuéntame qué variable estás prediciendo o si notas estacionalidad para ver qué otras métricas (como el MAPE o el MASE) te ayudarían a evaluarla mejor.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Me resuelve la duda que tenía con el ME y con el MAE. Me había parecido que simplemente era aplicar abs() a la salida de un ME, pero al ver la fórmula y el ejemplo veo que estaba equivocado. También me ayuda a distinguir qué es lo que mide exactamente el MAE frente al sesgo del ME.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+se dice que ME ≈ 0 indica que no hay sesgo pero que es insuficiente para decir que es un buen modelo de machine learning y que hay que comprobar el MAE. Qué escenarios obtengo entonces?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Un ME ≈ 0 significa que los errores positivos y negativos se cancelan entre sí, pero solo al cruzarlo con el MAE sabrás si tu modelo acierta de verdad o si simplemente falla mucho hacia ambos lados.
+Al combinar el Error Medio (\(ME\)) y el Error Absoluto Medio (\(MAE\)), se obtienen 4 escenarios principales para diagnosticar el comportamiento de un modelo de regresión:
+
+Resumen de escenarios
+
+
+Escenario	ME (Sesgo)	MAE (Magnitud del error)	Diagnóstico del modelo
+1. Ideal	\(\approx 0\)	Bajo	Excelente: Predicciones precisas y sin sesgo.
+2. Alta varianza	\(\approx 0\)	Alto	Inestable: Falla mucho hacia arriba y hacia abajo, pero se compensa.
+3. Sesgado preciso	\(\ne 0\) (Alto)	Moderado / Bajo	Descalibrado: Errores consistentes en una sola dirección.
+4. Deficiente	\(\ne 0\) (Alto)	Muy Alto	Inservible: Muy impreciso y sistemáticamente desviado.
+
+
+Análisis detallado de cada caso
+
+1. ME ≈ 0 y MAE bajo (El escenario ideal)
+	• Qué ocurre: Las predicciones están muy cerca de los valores reales y las pequeñas desviaciones ocurren de forma aleatoria tanto por encima como por debajo.
+	• Ejemplo: Predices temperaturas y fallas por \(+0.2^{\circ }\text{C}\) y \(-0.2^{\circ }\text{C}\). El modelo es confiable.
+2. ME ≈ 0 y MAE alto (El peligro de mirar solo el ME)
+	• Qué ocurre: El modelo comete errores enormes, pero como la mitad son positivos y la otra mitad negativos, al promediarlos dan cero.
+	• Ejemplo: El valor real de una casa es \(200,000€\). El modelo predice \(100,000€\) (error de \(-100k\)) y para otra igual predice \(300,000€\) (error de \(+100k\)). El \(ME = 0\), pero el \(MAE = 100,000€\). El modelo no tiene sesgo, pero tiene una alta varianza y no sirve.
+3. ME ≠ 0 y MAE bajo/moderado (Sesgo sistemático)
+	• Qué ocurre: El modelo se equivoca poco, pero casi siempre en la misma dirección (subestima o sobreestima de forma constante). En este caso, el \(\vert{}ME\vert{}\) suele ser casi igual al \(MAE\).
+	• Ejemplo: Un modelo de tiempos de entrega siempre predice 5 minutos menos de lo real (\(ME = -5\), \(MAE = 5\)). Es fácil de corregir ajustando el intercepto o recalibrando las predicciones.
+4. ME ≠ 0 y MAE muy alto (Modelo fallido)
+	• Qué ocurre: El modelo no solo falla por un margen enorme en cada predicción, sino que además tiende a inclinarse fuertemente hacia un lado. Requiere replantear las variables o el algoritmo.
+
+Conclusión práctica
+
+• Usa el ME para saber la dirección del error (¿tiende a quedarse corto o a pasarse?).
+• Usa el MAE (o el RMSE si quieres penalizar más los errores grandes) para medir la precisión real del modelo.
+Si estás evaluando un modelo propio, compárteme:
+• Los valores exactos de ME y MAE que obtuviste
+• La escala o unidad de tu variable objetivo (euros, grados, unidades, etc.)
+Así te ayudo a interpretar si el rendimiento es aceptable para tu caso.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para resolver esta duda, ya que en los apuntes no se desarrollan los escenarios, así que aunque me hacía una idea de que podría deberse a que de alguna forma los errores se cancelaban entre sí a la hora de mostrar el resultado del ME, no sabía exactamente por qué un MAE elevado con un ME cercano a 0 indicaba un mal rendimiento. Con esta consulta a la IA me queda claro.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+y el rmse para qué es exactamente?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El RMSE (Root Mean Squared Error o Raíz del Error Cuadrático Medio) sirve para medir la magnitud promedio del error penalizando mucho más los fallos grandes que los pequeños, pero expresando el resultado en las mismas unidades que los datos originales (a diferencia del MSE, que las deja al cuadrado).
+
+¿Qué aporta frente al MAE y al MSE?
+
+• Penaliza errores graves (outliers): Como eleva cada error al cuadrado antes de hacer el promedio, un fallo de 10 pesa 100 veces más que un fallo de 1 (mientras que en el MAE solo pesa 10 veces más). Por eso, se usa cuando quieres evitar a toda costa errores puntuales muy grandes.
+• Es interpretable (a diferencia del MSE): El MSE te da unidades al cuadrado (por ejemplo, "euros cuadrados" o "ventas cuadradas"), lo que no tiene sentido físico. Al aplicar la raíz cuadrada, el RMSE vuelve a la escala real de tu variable (euros, unidades vendidas, grados, etc.).
+• Diagnóstico junto al MAE: El RMSE siempre es mayor o igual que el MAE. Si ambos valores son parecidos, significa que los errores son bastante uniformes; si el RMSE es mucho mayor que el MAE, es señal de que el modelo tiene algunos errores puntuales muy grandes (valores atípicos o picos mal predichos).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprender su utilidad, ya que en los apuntes no viene explicado. Que penalice mucho más los fallos grandes que los pequeños demuestra utilidad para la práctica, ya que así se pueden penalizar con dureza los picos de demanda.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+y el mase para qué es exactamente?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El MASE (Mean Absolute Scaled Error o Error Absoluto Medio Escalado) sirve para evaluar la precisión de un modelo de pronóstico comparándolo directamente con un modelo de referencia muy simple (llamado método naïve o ingenuo), y permite comparar el rendimiento entre series temporales con escalas o unidades completamente distintas.
+
+¿Cómo funciona y qué aporta?
+
+• Escala el error respecto a una base: Divide el MAE de tu modelo entre el MAE que habría obtenido un modelo ingenuo dentro de la muestra de entrenamiento (por ejemplo, predecir que el valor de hoy será igual al de ayer, o al del mismo periodo del ciclo anterior si hay estacionalidad).
+• Interpretación inmediata del valor:
+	• MASE < 1: Tu modelo es mejor que el modelo ingenuo de referencia (aporta valor real).
+	• MASE = 1: Tu modelo rinde exactamente igual que el método ingenuo.
+	• MASE > 1: Tu modelo es peor que predecir simplemente el último valor conocido.
+• Independiente de la escala (adimensional): Como es un cociente entre dos errores medidos en las mismas unidades, el resultado no tiene unidades. Esto permite comparar directamente si un modelo predice mejor una serie medida en millones de euros o una medida en decenas de unidades.
+• Soluciona los fallos del MAPE: A diferencia de las métricas porcentuales (como el MAPE), el MASE no se rompe ni tiende a infinito cuando la serie tiene valores iguales o muy cercanos a cero, ni penaliza de forma asimétrica los errores positivos frente a los negativos.
+Si quieres, puedo explicarte cómo cambia el cálculo del denominador cuando la serie es estacional frente a no estacional, o compararlo con otras métricas adimensionales como el sMAPE.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para poder tener más información sobre él, aunque en los apuntes ya viene bastante información. También para saber cuál es su nombre completo en español.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+mira a ver qué tal he dejado las explicaciones, si hay algún error o lo puedo dejar tal cual:
+
+En cuanto a las métricas de error elegidas, se utilizan las vistas en las prácticas:
+
+* **ME** (Error Medio, con $e_t = X_t - \hat{X}_t$): Es una medida de error de tipo absoluto. Mide el sesgo, es decir, el promedio de los errores. Se conserva su signo, de forma que si es >0 el modelo subpredice (estima valores por debajo de los reales) y si es <0 el modelo sobrepredice (estima valores por encima de los reales). Es importante mencionar que ME ≈ 0 indica que no hay sesgo, pero no garantiza un buen modelo. Si se acompaña de un MAE bajo, el modelo es preciso y equilibrado, pero si el MAE es alto significa que existen errores grandes en ambas direcciones que se compensan entre sí al promediarlos (alta varianza).
+
+* **MAE** (Error Medio Absoluto): Es una medida de error de tipo absoluto y se mide en unidades de la serie, en este caso MW. Mide el promedio del valor absoluto de los errores, es decir, cuánto falla el modelo de media sin importar si se queda corto o se pasa, de forma que un par de días extremos no penalicen severamente el resultado. Es importante mencionar que si |ME| ≈ MAE, todos los errores tienen el mismo signo y el modelo está claramente sesgado.
+
+* **RMSE** (Error Cuadrático Medio de la Raíz): Es una medida de error de tipo cuadrático y se mide en unidades de la serie, en este caso MW. Se calcula como la raíz cuadrada del MSE y mide la magnitud promedio del error dándole mucho más peso a los fallos grandes que a los pequeños, de forma que se penalicen severamente los errores grandes en picos de demanda o las caídas drásticas.
+
+* **MASE** (Error Absoluto Medio Escalado): Es una medida de error de tipo escalar, por lo que no depende de la escala. En este caso mide el error escalado frente al modelo base con de las diferencias con el mismo día de la semana anterior ($m=7$) sobre el conjunto de entrenamiento. Se calcula como MAE/(error del baseline estacional frente al modelo en el entrenamiento). Un MASE<1 indicaría que mejora el modelo frente al baseline elegido, mientras que un MASE>1 indica que lo empeora, y buscamos que como mínimo los modelos sean mejor que el baseline. MASE es más útil para comparar modelos que como valor absoluto.
+
+Es importante mencionar que las métricas deben calcularse únicamente sobre los `dias_observados`, excluyendo los días que fueron imputados para que de esa forma no se falsee la evaluación sobre datos artificiales.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto global es muy sólido y la nota final sobre dias_observados es un acierto metodológico enorme. Sin embargo, en el punto del MASE se han colado un par de erratas de redacción y una pequeña imprecisión técnica en cómo defines el denominador.
+
+1. Qué conviene corregir en el MASE (y dos detalles menores)
+
+• "Tipo escalar" vs. "escalada / relativa": En estadística, "escalar" significa un número real frente a un vector; aquí te refieres a una métrica escalada o relativa / independiente de la escala.
+• Errata gramatical: Tienes escrito "con de las diferencias" (sobra el "con").
+• Definición del denominador: Has puesto "MAE / (error del baseline estacional frente al modelo en el entrenamiento)". El error del baseline estacional en entrenamiento no es "frente al modelo", sino frente a los datos reales de entrenamiento (es el MAE dentro de muestra de predecir \(X_t = X_{t-7}\)).
+• Claridad en < 1 y > 1: Decir "mejora el modelo frente al baseline" puede leerse al revés; es más claro decir "nuestro modelo mejora al baseline".
+• Nombre del RMSE: Aunque "Error Cuadrático Medio de la Raíz" se entiende, en español es mucho más natural y habitual decir Raíz del Error Cuadrático Medio.
+
+2. Versión pulida (manteniendo tu estilo intacto)
+
+En cuanto a las métricas de error elegidas, se utilizan las vistas en las prácticas:
+• ME (Error Medio, con \(e_t = X_t - \hat{X}_t\)): Es una medida de error de tipo absoluto. Mide el sesgo, es decir, el promedio de los errores. Se conserva su signo, de forma que si es >0 el modelo subpredice (estima valores por debajo de los reales) y si es <0 el modelo sobrepredice (estima valores por encima de los reales). Es importante mencionar que ME ≈ 0 indica que no hay sesgo, pero no garantiza un buen modelo. Si se acompaña de un MAE bajo, el modelo es preciso y equilibrado, pero si el MAE es alto significa que existen errores grandes en ambas direcciones que se compensan entre sí al promediarlos (alta varianza).
+• MAE (Error Medio Absoluto): Es una medida de error de tipo absoluto y se mide en unidades de la serie, en este caso MW. Mide el promedio del valor absoluto de los errores, es decir, cuánto falla el modelo de media sin importar si se queda corto o se pasa, de forma que un par de días extremos no penalicen severamente el resultado. Es importante mencionar que si |ME| ≈ MAE, todos los errores tienen el mismo signo y el modelo está claramente sesgado.
+• RMSE (Raíz del Error Cuadrático Medio): Es una medida de error de tipo cuadrático y se mide en unidades de la serie, en este caso MW. Se calcula como la raíz cuadrada del MSE y mide la magnitud promedio del error dándole mucho más peso a los fallos grandes que a los pequeños, de forma que se penalicen severamente los errores grandes en picos de demanda o las caídas drásticas.
+• MASE (Error Absoluto Medio Escalado): Es una medida de error escalada (adimensional), por lo que no depende de la escala de los datos. En este caso mide el error relativo frente a un modelo base (baseline) ingenuo estacional basado en las diferencias con el mismo día de la semana anterior (\(m=7\)) sobre el conjunto de entrenamiento. Se calcula como \(\text{MAE} / \text{MAE}_{\text{baseline (train)}}\). Un MASE < 1 indica que nuestro modelo mejora al baseline elegido, mientras que un MASE > 1 indica que lo empeora, por lo que buscamos que como mínimo los modelos superen esa referencia. Además, el MASE es especialmente útil para comparar el rendimiento entre distintos modelos o series.
+Es importante mencionar que las métricas deben calcularse únicamente sobre los dias_observados, excluyendo los días que fueron imputados para que de esa forma no se falsee la evaluación sobre datos artificiales.
+Si quieres, pásame el siguiente apartado de la memoria (como la descripción de los modelos o el análisis de resultados) cuando lo tengas y le damos un repaso rápido.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Después de haber formalizado todo con la información que se han aportado en estas consultas junto a lo que hay en los apuntes, se hace esta consulta para comprobar si hay errores. Excepto algún error puntual y alguna aclaración en el MASE, parece que en general es bastante completo y correcto. La fórmula del MASE es mucho mejor que la que había puesto, así que acepto este código para poner en el notebook.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para poder calcular las cuatro métricas matemáticas (ME, MAE, RMSE y MASE con periodo estacional m)
+
+def medidas_error(y_true, y_pred, y_train, m=7): """ME, MAE, RMSE y MASE (con
+denominador estacional de periodo m).""" e = np.asarray(y_true, dtype=float) -
+np.asarray(y_pred, dtype=float) escala = np.mean(np.abs(y_train.values[m:] -
+y_train.values[:-m])) return {'ME': e.mean(), 'MAE': np.abs(e).mean(), 'RMSE':
+np.sqrt((e ** 2).mean()), 'MASE': np.abs(e).mean() / escala}
+
+escala_mase = np.mean(np.abs(df_train[TARGET].values[7:] -
+df_train[TARGET].values[:-7])) print(f'Denominador del MASE (MAE del naïve
+estacional en entrenamiento): {escala_mase:.2f} MW')
+
+Tengo esto, el problema es que las métricas deben calcularse únicamente sobre los dias_observados, excluyendo los días que fueron imputados para que de esa forma no se falsee la evaluación sobre datos artificiales. Entonces necesito que me hagas una función medidas_observadas que haga eso, usando la función medidas_error desde dentro.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para resolver esto, lo más limpio y robusto es definir una función envoltorio
+(wrapper) que intercepte las predicciones y los valores reales, filtre ambos por
+las fechas de dias_observados mediante su índice, y luego llame a medidas_error.
+
+Aquí tienes la función diseñada para ese propósito:
+
+def medidas_observadas(predicciones, y, y_train=df_train[TARGET], m=7):
+    """
+    Calcula las medidas de error (ME, MAE, RMSE, MASE) evaluando 
+    únicamente sobre los días con observaciones reales (sin imputaciones).
+    
+    Parámetros:
+    -----------
+    predicciones : pd.DataFrame o pd.Series
+        Predicciones generadas por el modelo (si es DataFrame, debe contener la columna 'pred').
+    y : pd.Series o pd.DataFrame
+        Valores reales de la serie en el horizonte evaluado.
+    y_train : pd.Series, opcional
+        Serie de entrenamiento para calcular el denominador del MASE (por defecto df_train[TARGET]).
+    m : int, opcional
+        Periodo estacional para el MASE (por defecto 7 para estacionalidad semanal).
+    """
+    # 1. Filtrar las predicciones conservando solo los días realmente observados
+    p = predicciones[predicciones.index.isin(dias_observados)]
+    
+    # Manejar si predicciones es un DataFrame (ej. salida de skforecast con columna 'pred') o una Serie
+    y_pred_filtrado = p['pred'] if isinstance(p, pd.DataFrame) else p
+    y_true_filtrado = y.loc[p.index]
+    
+    # 2. Calcular las métricas llamando a medidas_error sobre los datos no imputados
+    return medidas_error(
+        y_true=y_true_filtrado,
+        y_pred=y_pred_filtrado,
+        y_train=y_train,
+        m=m
+    )
+
+¿Cómo funciona por dentro?
+
+1.  Aislamiento temporal (.isin(dias_observados)): Toma el índice de las fechas
+    predichas y crea una máscara que solo selecciona aquellas fechas que existen
+    en tu lista de días reales.
+2.  Sincronización: Al hacer y.loc[p.index], te aseguras de que el vector de
+    valores reales (y_true) tenga exactamente el mismo orden y longitud que las
+    predicciones filtradas, descartando cualquier día imputado en ambos lados.
+3.  Escala del MASE: Mantiene como referencia la serie de entrenamiento
+    (df_train[TARGET]) para que la escala estacional m=7 no dependa del tamaño
+    del subconjunto evaluado, cumpliendo con la definición formal del MASE de
+    Hyndman.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La solución es bastante limpia y concuerda con lo que tenía en mente de llamar a la otra función de cálculo de errores desde dentro. Además, ha incluido compatibilidad tanto para skforecast como para modelos que devuelven directamente una Series de pandas.
+\end{iaanalisis}
+
+
+
 
 
 \begin{iaprompt}
@@ -3892,8 +4399,6 @@ Antes de autorizar el cambio en el notebook entregable se contrastó el flujo co
 \begin{iaanalisis}
 
 \end{iaanalisis}
-
-
 
 
 
