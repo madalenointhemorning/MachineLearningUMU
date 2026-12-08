@@ -4388,6 +4388,600 @@ La solución es bastante limpia y concuerda con lo que tenía en mente de llamar
 
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Antes de seleccionar los 3 modelos que se van a considerar para la práctica (además del modelo de referencia anterior) primero hay que cuál va a ser el esquema de validación. Se decide utilizar la técnica de backtesting, que se trata de una validación cruzada para series temporales que consiste en evaluar el modelo sobre diferentes particiones cronológicas de forma que al partirse la parte pasada se utilice para entrenar y el de futuro para evaluar, de forma que el error estimado, al ser la media de las medidas obtenidas en los distintos tests, sea más fiable. Es importante mencionar que este proceso únicamente se realiza en el conjunto de entrenamiento, mientras que el conjunto de test se evaluará una única vez al final.
+
+Esta definición de backtesting es correcta? Es que me da la sensación que no he transmitido bien lo que quería poner. Puede ser que no sea todos los datos futuros en cada partición, sino el horizonte que quiero predecir al final en mi modelo?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes toda la razón en tu intuición: en cada partición no se usan todos los datos futuros disponibles, sino únicamente una ventana fija equivalente al horizonte que quieres predecir (\(L_{t}\)).
+Si usaras todos los datos futuros restantes en cada corte, la longitud de evaluación cambiaría en cada iteración (en la primera partición evaluarías a 5 años vista y en la última a 1 mes), lo cual falsearía la media del error porque no estarías simulando tu problema real de predicción.
+Además, tu frase actual repite dos veces "de forma que" y se hace un poco larga de leer. Aquí tienes tu texto corregido con ese matiz exacto, arreglando el "primero hay que [definir]" y puliendo la redacción para que suene súper natural:
+Antes de seleccionar los 3 modelos que se van a considerar para la práctica (además del modelo de referencia anterior), primero hay que definir cuál va a ser el esquema de validación. Se decide utilizar la técnica de backtesting, una validación cruzada para series temporales que consiste en realizar múltiples particiones cronológicas, entrenando en cada una con los datos pasados y evaluando únicamente sobre un tramo futuro de longitud fija equivalente al horizonte de predicción, para obtener así un error medio mucho más fiable. Es importante mencionar que este proceso únicamente se realiza en el conjunto de entrenamiento, mientras que el conjunto de test se evaluará una única vez al final.
+Si quieres, dime cuál es el horizonte de predicción exacto de tu práctica (por ejemplo, 7 días, 12 meses, etc.) para meter ese dato concreto y que quede aún más preciso.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para corregir el texto del notebook. Efectivamente, la IA me hace la corrección sobre el uso de todos los datos futuros como evaluación, ya que como intuía se usa únicamente el horizonte de predicción.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en series temporales cuándo es recomendable usar gap en backtesting?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El uso de un gap (un espacio vacío o margen de tiempo entre el conjunto de entrenamiento y el conjunto de prueba) en el backtesting de series temporales es recomendable siempre que exista riesgo de fuga de datos (data leakage) en la frontera entre ambos conjuntos o cuando exista un retraso operativo real antes de poder ejecutar la predicción.
+En un backtesting tradicional (como rolling window o expanding window), los datos de prueba empiezan justo en el instante siguiente al último dato de entrenamiento. Sin embargo, introducir un gap (técnica conocida en finanzas como purging o embargo) es fundamental en los siguientes escenarios:
+
+1. Cuando la variable objetivo (target) mira hacia el futuro
+
+Si estás prediciendo un evento acumulado o un retorno a varios pasos vista (por ejemplo, predecir el rendimiento de un activo a 5 días vista o la demanda acumulada de la próxima semana), las últimas observaciones de tu conjunto de entrenamiento contienen información que se solapa con el inicio de tu conjunto de prueba.
+• Ejemplo: Si entrenas hasta el día 10 con una etiqueta que mide el retorno entre el día 10 y el día 15, el modelo ya "vio" el comportamiento de los días 11 al 15 durante el entrenamiento.
+• Solución: Aplicar un gap igual al horizonte de predicción (en este caso, 5 días) para eliminar ese solapamiento y evitar métricas artificialmente optimistas.
+
+2. Cuando existen variables explicativas (features) con ventanas móviles largas
+
+Si utilizas medias móviles, volatilidades históricas, diferencias o lags para construir tus variables, las primeras filas del conjunto de prueba dependen directamente de los últimos valores del conjunto de entrenamiento.
+• Ejemplo: Si usas una media móvil de 30 días, las primeras 29 observaciones del conjunto de prueba comparten datos con el final del entrenamiento. Si hay autocorrelación fuerte, el modelo puede memorizar la transición en lugar de generalizar.
+• Solución: Dejar un gap equivalente al tamaño de la ventana móvil más larga (o al menos suficiente para romper la autocorrelación inmediata).
+
+3. Cuando hay latencia operativa o retraso en la disponibilidad del dato
+
+En la vida real, rara vez tienes el dato del cierre de hoy disponible en el milisegundo exacto para tomar una decisión inmediata, o bien existe un tiempo de ejecución.
+• Ejemplo: En retail o logística, si haces una predicción el domingo por la noche para reabastecer inventario, pero los pedidos tardan 3 días en procesarse y llegar a tienda, evaluar tu modelo el lunes no refleja la realidad. En finanzas, si calculas señales al cierre pero ejecutas al día siguiente con retraso de procesamiento de datos.
+• Solución: Configurar un gap igual al tiempo de latencia o ejecución (lead time) para simular exactamente cuándo el modelo podrá actuar en producción.
+
+Resumen: ¿De qué tamaño debe ser el gap?
+
+
+Escenario	Tamaño recomendado del gap
+Etiquetas solapadas (multi-step target)	Igual al horizonte de predicción (H).
+Autocorrelación o features con ventanas	Igual al lag o ventana de cálculo más relevante (L).
+Latencia operativa / Lead time	Igual al retraso real entre la predicción y la acción.
+Predicción de 1 paso sin retrasos ni solapamiento	No es necesario (gap = 0).
+
+
+Precaución al usarlo
+
+No abuses de gaps excesivamente largos si no son necesarios: al descartar datos recientes entre el entrenamiento y la prueba, pierdes la información más actualizada de la serie, lo que puede perjudicar el rendimiento si tus datos tienen cambios de régimen frecuentes o alta no estacionariedad.
+Para ayudarte a definir el tamaño exacto del gap o la estrategia de validación ideal, cuéntame:
+• Tipo de serie temporal (finanzas, demanda, sensores, etc.)
+• Horizonte de predicción (a cuántos pasos vista predices)
+• Frecuencia de los datos (minutos, días, semanas)
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para valorar si merecía la pena incluir un gap en el esquema de backtesting de mi práctica. Con la respuesta de la IA he determinado que en principio no es necesario aplicarlo, ya que no hay latencia operativa en los datos ni solapamiento en la variable objetivo, por lo que meter un gap solo me haría perder la información más reciente de la serie sin aportar ninguna mejora, por lo que en principio no se va a usar (se deja a 0 de momento).
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en qué situaciones se utiliza fold_stride=1?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Usar fold_stride=1 es recomendable cuando quieres evaluar un modelo de múltiples pasos (steps > 1) avanzando de uno en uno en cada iteración, lo que provoca que las ventanas de validación se solapen entre sí.
+En lugar de saltar bloques enteros de predicciones sin repetir datos, con fold_stride=1 el modelo lanza una predicción en cada instante de tiempo disponible. Es la opción ideal en los siguientes escenarios:
+• Cuando el momento exacto en que empieza la predicción afecta al error: Si la serie tiene ciclos marcados (como días de la semana u horas del día), saltar en bloques fijos hace que siempre empieces a predecir desde el mismo punto del ciclo (por ejemplo, siempre a las 00:00 o siempre los lunes). Avanzar de 1 en 1 obliga al modelo a demostrar qué tal predice arrancando desde cualquier punto posible.
+• Cuando el caso de uso real exige predicciones continuas: Si en producción el sistema se ejecuta todos los días o cada hora para actualizar la previsión del horizonte futuro, fold_stride=1 simula exactamente ese comportamiento operativo real.
+• Cuando se necesita analizar el error por horizonte (t+1, t+2, ..., t+n): Al generar una predicción desde cada instante, obtienes una muestra mucho más grande de errores para cada paso futuro por separado, lo que permite medir con precisión cuánto se degrada el modelo a medida que intenta predecir más lejos.
+• Cuando el conjunto de validación es corto: Solapar las ventanas multiplica el número de pruebas realizadas sobre el mismo periodo, logrando que la métrica media final sea mucho más estable y dependa menos de la casualidad de dónde cayeron los cortes.
+Cuándo evitarlo: Si tienes un conjunto de datos muy largo, modelos lentos de entrenar o estás haciendo una búsqueda masiva de hiperparámetros, ya que multiplicar el número de particiones aumenta considerablemente el tiempo de cómputo (especialmente si se combina con reentrenamiento frecuente).
+Si quieres, dime:
+• Qué frecuencia tienen tus datos (horaria, diaria, mensual)
+• Si estás en fase de ajuste de hiperparámetros o de evaluación final
+Puedo ayudarte a elegir la combinación óptima entre fold_stride y refit.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para entender en qué casos conviene solapar las ventanas de validación avanzando paso a paso con un `fold\_stride=1` frente a saltar de 7 en 7 días. Con la respuesta de la IA veo que, al tener la demanda eléctrica un ciclo semanal muy reconocible, usar un salto fijo de 7 días hace que siempre empiece a predecir el mismo día de la semana, lo que podría sesgar la evaluación. Por ello, de momento parece más viable dejarlo a steps durante la validación y búsqueda de hiperparámetros para que sea rápida, pero utilizarlo con 1 en la evaluación final sobre el conjunto de test y así evaluar el modelo arrancando desde todos los días de la semana y simular el uso diario real.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+STEPS = 7
+
+cv_expansiva = TimeSeriesFold( steps = STEPS, initial_train_size = 365,
+fold_stride = None, #window_size = forecaster_rec.window_size, refit = True,
+fixed_train_size = False, gap = 0, allow_incomplete_fold = True,
+#differentiation = 1, verbose = False )
+
+Como se puede observar, para la técnica de muetreo se han decidido los
+siguientes parámetros principales:
+
+  - steps: Es el horizonte de predicción, es decir, el número de pasos a
+    predecir en cada fold. Se ha decidido que su valor sea 7 porque lo exige el
+    enunciado, puesto que el objetivo es poder predecir la demanda eléctrica
+    diaria para los siguientes 7 días.
+
+  - initial_train_size: Tiene sentido que su valor sea de 365 días, ya que así
+    el modelo es capaz de capturar al menos un ciclo anual completo (con todas
+    sus variaciones estacionales de temperatura y consumo entre invierno y
+    verano) antes de realizar la primera predicción.
+
+  - fold_stride: Es el número de pasos que avanza la partición de validación
+    entre folds consecutivos, es decir, cuántos días se salta hacia adelante
+    para hacer la siguiente prueba. Se ha dejado en None (que es lo mismo que
+    poner STEPS, es decir, 7 días) para que cada semana de prueba empiece justo
+    donde terminó la anterior, sin repetir días ni dejar huecos sin evaluar.
+    Este valor (fold_stride=None) se mantendrá durante la validación y búsqueda
+    de hiperparámetros para agilizar el proceso, mientras que cuando se realice
+    la evaluación final con el conjunto de test (o si más adelante se quiere
+    analizar cómo crece el error del día 1 al día 7) se utilizará fold_stride=1.
+
+  - refit: Se ha fijado en True para reentrenar el modelo en cada fold con los
+    nuevos datos reales disponibles, permitiendo que se adapte a los cambios
+    estacionales y de tendencia a lo largo del año en lugar de quedarse
+    congelado con lo aprendido al principio.
+
+  - fixed_train_size: En cuanto a los dos tipos de ventana, se ha decidido usar
+    una estrategia expansiva (la partición de entrenamiento se expande a medida
+    que el origen de la partición de test se desplaza hacia adelante en el
+    tiempo) frente a la estrategia de ventana fija (mantiene el tamaño de
+    entrenamiento, únicamente desplazando la ventana), ya que únicamente se
+    tiene en los datos de entrenamiento 911 días, que son dos años y medio, por
+    lo que únicamente se tiene para entrenar dos ciclos estacionales anuales
+    completos.
+
+  - gap: Se ha fijado en 0 días porque en cuanto termina el día t ya tenemos
+    disponible su dato real de demanda y podemos empezar a predecir directamente
+    el día t+1 sin ningún tiempo de espera. Además, como no estamos prediciendo
+    valores acumulados que mezclen datos pasados con futuros, no hay fuga de
+    datos. Dejar un espacio vacío entre el entrenamiento y la prueba solo nos
+    haría perder los datos más recientes de la serie sin aportar ninguna
+    ventaja.
+
+  - allow_incomplete_fold: Se ha dejado en True para que se aprovechen las
+    últimas observaciones del conjunto de entrenamiento aunque el último bloque
+    no complete exactamente 7 días.
+
+Dime si está bien redactado o hay algún error a corregir y si estás de acuerdo con las decisiones tomadas o hay algo que sugerirías cambiar
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El planteamiento es excelente y muy riguroso. Las decisiones están bien
+justificadas desde el punto de vista del negocio eléctrico y de la teoría de
+series temporales.
+
+A continuación tienes una revisión detallada: una pequeña corrección conceptual
+importante, dos sugerencias técnicas sobre el coste computacional y la versión
+pulida del texto lista para incluir en tu memoria o notebook.
+
+1. Puntos a corregir o matizar
+
+1.  Corrección conceptual en allow_incomplete_fold:
+      - En tu texto dices: "...para que se aprovechen las últimas observaciones
+        del conjunto de entrenamiento...".
+      - Corrección: En skforecast, este parámetro no afecta al entrenamiento,
+        sino al bloque de validación/test. Significa que si al final de la serie
+        sobran, por ejemplo, 4 días (menos que los 7 del horizonte), se evalúa
+        sobre esos 4 en lugar de descartarlos. Además, en tu caso
+        911 - 365 = 546 días de validación, y 546 / 7 = 78 folds exactos, por lo
+        que nunca habrá un fold incompleto, pero conceptualmente es el bloque de
+        validación.
+2.  Erratas y estilo:
+      - "técnica de muetreo" \rightarrow "técnica de muestreo".
+      - En fixed_train_size se repite la palabra "únicamente" tres veces en la
+        misma frase.
+
+2. Sugerencias sobre las decisiones tomadas
+
+  - refit = True (Atención al coste de cómputo):
+      - Conceptualmente es la mejor opción porque simula cómo opera una
+        eléctrica real (reentrenando con cada nuevo dato semanal).
+      - Advertencia práctica: Tienes 78 folds (546 / 7). Si vas a hacer una
+        búsqueda de hiperparámetros (GridSearchCV o RandomSearch) probando, por
+        ejemplo, 50 combinaciones de un modelo como LightGBM o XGBoost, el
+        modelo se entrenará 50 \times 78 = 3.900 veces.
+      - Sugerencia: Si el tuning tarda demasiado, es una práctica estándar usar
+        refit = False (entrenar solo una vez y predecir los folds) o refit = 4
+        (reentrenar solo una vez al mes) para encontrar los mejores
+        hiperparámetros, y luego volver a poner refit = True para la validación
+        final del modelo seleccionado.
+  - gap = 0:
+      - Es totalmente correcto para este ejercicio diario cerrado (al finalizar
+        las 23:59 del domingo predices del lunes al domingo siguiente).
+
+3. Texto revisado y pulido (Listo para copiar)
+
+Como se puede observar, para la técnica de muestreo temporal se han decidido los
+siguientes parámetros principales:
+
+  - steps: Es el horizonte de predicción, fijado en 7 días según lo establecido
+    en el enunciado, con el objetivo de pronosticar la demanda eléctrica diaria
+    para la semana siguiente.
+
+  - initial_train_size: Se ha fijado en 365 días (1 año). Esto garantiza que el
+    modelo aprenda al menos un ciclo estacional completo (invierno, primavera,
+    verano y otoño) antes de generar su primera predicción, capturando los
+    efectos de calefacción y climatización.
+
+  - fold_stride: Es el desplazamiento temporal entre folds consecutivos. Al
+    definirse como None (equivalente a steps = 7), cada partición de validación
+    comienza exactamente donde termina la anterior, cubriendo todo el periodo
+    sin solapamientos ni huecos. Esta configuración agiliza la validación
+    cruzada y la búsqueda de hiperparámetros, reservando el paso de fold_stride
+    = 1 si más adelante se requiere evaluar el error acumulado horizonte a
+    horizonte.
+
+  - refit: Se ha establecido en True para reentrenar el modelo en cada nuevo
+    bloque semanal. Esto replica el entorno de producción real, permitiendo que
+    el algoritmo asimile la información más reciente y se adapte a tendencias o
+    cambios coyunturales.
+
+  - fixed_train_size: Se ha optado por una estrategia de ventana expansiva
+    (False) frente a una de ventana fija. Dado que el conjunto de entrenamiento
+    cuenta con 911 días (aproximadamente 2 años y medio), descartar datos
+    históricos iniciales mermaría la capacidad del modelo para aprender de los
+    pocos ciclos anuales disponibles.
+
+  - gap: Se define en 0 días, ya que al cierre del día t ya se dispone de su
+    métrica real agregada y se puede pronosticar inmediatamente el día t+1. No
+    existe desfase operativo ni fuga de información, por lo que introducir un
+    espacio en blanco solo causaría pérdida injustificada de datos recientes.
+
+  - allow_incomplete_fold: Se mantiene en True para garantizar que, en caso de
+    que el final de la serie no encaje en un múltiplo exacto de 7 días, se
+    evalúen las observaciones residuales en lugar de ser ignoradas (aunque en
+    nuestro conjunto de validación de 546 días encajan exactamente 78 folds
+    completos).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para tener una primera opinión antes de presentarle mis decisiones a mi compañero, además de corregir errores en el notebook. Parece que sí he acertado en cuanto a no utilizar huecos y la estrategia expansiva. Sin embargo, la IA sugiere que no reentrene cuando haga búsqueda de parámetros y tiene razón, el modelo tardaría demasiado en entrenarse. Se acepta esta sugerencia.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tengo estas tres funciones en Python para analizar las predicciones de un
+backtesting con fold_stride=1, pero son de una práctica que hice con una serie
+mensual de ventas (gift_train) y un horizonte de 6 meses
+
+Ahora para nuestra serie que es temporal es diaria que encima tiene lo de los
+días imputados que no deben evaluarse, qué cambios hay que realizarle?
+
+#Crea un DataFrame con las predicciones de cada fold, donde cada fila corresponde a un fold con todos sus steps de predicción y la fecha de inicio del fold.
+
+def predicciones_por_fold(predicciones): filas = [] for fold, predicciones_fold
+in predicciones.groupby('fold'): valores_pred =
+predicciones_fold['pred'].tolist() fecha_inicio = predicciones_fold.index[0]
+fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} # Un
+step por cada pred que se ha hecho en el fold fila['fecha_inicio'] =
+fecha_inicio fila['fold'] = fold filas.append(fila) df_folds =
+pd.DataFrame(filas) df_folds = df_folds.set_index('fecha_inicio') return
+df_folds
+
+Por cada step calcula el error absoluto promedio sobre todos los folds y devuelve el error promedio de cada step y el error global.
+
+def calcular_error_promedio_por_step(df_folds): errores_step = {} columnas_step
+= [col for col in df_folds.columns if col.startswith('step_')] suma_global = 0
+n_global = 0 for i, step in enumerate(columnas_step): suma_error_step = 0 n_step
+= 0 for fecha_inicio in df_folds.index: y_pred = df_folds.loc[fecha_inicio,
+step] if pd.isna(y_pred): # Si no hay predicción para este step en este fold, se
+salta. continue fecha_real = fecha_inicio + pd.DateOffset(months=i) y_real =
+gift_train.loc[fecha_real] if pd.isna(y_real): # Si no hay valor real para esta
+fecha, se salta. continue error_abs = abs(y_real - y_pred) suma_error_step +=
+error_abs n_step += 1 suma_global += error_abs n_global += 1 errores_step[step]
+= suma_error_step / n_step error_global = suma_global / n_global return
+errores_step, error_global
+
+Dibuja las predicciones de cada step frente a los valores reales.
+
+def dibujar_predicciones_por_step(df_folds): columnas_step = [col for col in
+df_folds.columns if col.startswith('step_')] n_steps = len(columnas_step) fig,
+axes = plt.subplots(nrows=2, ncols=3, figsize=(15, 8), sharex=True) axes =
+axes.flatten() for i, step in enumerate(columnas_step): ax = axes[i]
+fechas_reales = [] valores_pred = [] for fecha_inicio, y_pred in
+df_folds[step].items(): if pd.isna(y_pred): continue
+fechas_reales.append(fecha_inicio + pd.DateOffset(months=i))
+valores_pred.append(y_pred) serie_pred_step = pd.Series(valores_pred,
+index=fechas_reales).sort_index() gift_train.plot(ax=ax, label='Real',
+color='black', alpha=0.7) serie_pred_step.plot( ax=ax, label=f'Pred ({step})',
+marker='o', markersize=4 ) ax.set_title(step) ax.set_ylabel('Ventas')
+ax.legend() for j in range(n_steps, len(axes)): axes[j].set_visible(False)
+fig.suptitle('Predicciones por paso del horizonte frente a los valores reales')
+fig.tight_layout() plt.show()
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para adaptar estas funciones de tu práctica anterior a nuestro problema de
+predicción de la demanda eléctrica diaria, hay que corregir 4 desajustes clave
+que provocarían fallos o cálculos erróneos:
+
+¿Qué cambios necesitan las funciones y por qué?
+
+1.  El desfase temporal (months=i vs days=i):
+
+      - En tu código original se usaba pd.DateOffset(months=i) porque la serie
+        era mensual.
+      - En nuestro caso, la serie es diaria. Si el fold empieza el 10 de enero,
+        el step_2 (segundo día predicho) es el 11 de enero, no el 10 de febrero.
+        Por tanto, se debe usar pd.Timedelta(days=i).
+
+2.  Desacoplar la serie fija (gift_train y 'Ventas'):
+
+      - Estaba fijado el nombre gift_train y la etiqueta 'Ventas'.
+      - Ahora pasamos la serie real por parámetro y (por ejemplo,
+        df_train['demanda_real'] o df_test['demanda_real']) y ajustamos la
+        unidad del eje a MW.
+
+3.  Excluir los días imputados (dias_observados):
+
+      - En el preprocesado se identificó que ciertos días tuvieron huecos de 17
+        horas que fueron imputados. Establecimos como regla estricta que la
+        evaluación solo debe computarse sobre días con medida real.
+      - En calcular_error_promedio_por_step, antes de calcular el error
+        absoluto, hay que comprobar si la fecha_real está dentro de
+        dias_observados. Si fue un día imputado, se omite de la suma y del
+        contador.
+
+4.  El horizonte de predicción y la cuadrícula de gráficos (7 pasos vs 6):
+
+      - En la práctica anterior tenías 6 pasos (h=6), que encajaban en una
+        cuadrícula 2 \times 3.
+      - Ahora el horizonte fijado por el problema es de 7 días (h=7, columnas
+        step_1 a step_7). Si usamos 2 \times 3, step_7 se sale del índice y da
+        un IndexError. Lo cambiamos a una cuadrícula 2 \times 4 (8 huecos en
+        total) y el 8º hueco sobrante se oculta con .set_visible(False).
+
+Código adaptado
+
+Aquí tienes las tres funciones completamente ajustadas a nuestro dataset:
+
+# %%
+# 1. Transformar el DataFrame largo de predicciones en formato ancho (un fold por fila)
+def predicciones_por_fold(predicciones):
+    """
+    Pivota el DataFrame de predicciones de backtesting para que cada fila represente
+    un fold completo con sus 7 steps y la fecha de inicio del horizonte como índice.
+    """
+    filas = []
+    for fold, predicciones_fold in predicciones.groupby('fold'):
+        valores_pred = predicciones_fold['pred'].tolist()
+        fecha_inicio = predicciones_fold.index[0]
+        fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)}
+        fila['fecha_inicio'] = fecha_inicio
+        fila['fold'] = fold
+        filas.append(fila)
+        
+    df_folds = pd.DataFrame(filas)
+    df_folds = df_folds.set_index('fecha_inicio')
+    return df_folds
+
+
+# 2. Calcular el error por step excluyendo los días imputados
+def calcular_error_promedio_por_step(df_folds, y, dias_validos=dias_observados):
+    """
+    Calcula el MAE promedio en cada paso del horizonte (step_1 a step_7) y el error global,
+    evaluando exclusivamente los días que cuentan con observaciones reales completas.
+    """
+    errores_step = {}
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    suma_global = 0
+    n_global = 0
+    
+    # Conjunto para búsqueda rápida de fechas observadas reales
+    dias_validos_set = set(pd.to_datetime(dias_validos).dt.date)
+
+    for i, step in enumerate(columnas_step):
+        suma_error_step = 0
+        n_step = 0
+        
+        for fecha_inicio in df_folds.index:
+            y_pred = df_folds.loc[fecha_inicio, step]
+            if pd.isna(y_pred):
+                continue
+            
+            # Desfase temporal diario: paso i corresponde a i días después de la fecha de inicio
+            fecha_real = fecha_inicio + pd.Timedelta(days=i)
+            
+            # Filtrado: la fecha debe existir en la serie real y ser un día con medida observada
+            if fecha_real not in y.index or fecha_real.date() not in dias_validos_set:
+                continue
+                
+            y_real = y.loc[fecha_real]
+            if pd.isna(y_real):
+                continue
+                
+            error_abs = abs(y_real - y_pred)
+            suma_error_step += error_abs
+            n_step += 1
+            suma_global += error_abs
+            n_global += 1
+            
+        errores_step[step] = suma_error_step / n_step if n_step > 0 else np.nan
+        
+    error_global = suma_global / n_global if n_global > 0 else np.nan
+    return errores_step, error_global
+
+
+# 3. Dibujar las predicciones de cada step frente a los valores reales
+def dibujar_predicciones_por_step(df_folds, y, titulo='Predicciones por paso del horizonte frente a la demanda real'):
+    """
+    Dibuja en una cuadrícula de subplots la trayectoria de cada step del horizonte
+    frente a la serie real observada. Adaptado para h=7 pasos en una cuadrícula 2x4.
+    """
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    n_steps = len(columnas_step)
+    
+    # Cuadrícula 2x4 (8 huecos) para albergar cómodamente los 7 días
+    fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(18, 8), sharex=True)
+    axes = axes.flatten()
+    
+    for i, step in enumerate(columnas_step):
+        ax = axes[i]
+        fechas_reales = []
+        valores_pred = []
+        
+        for fecha_inicio, y_pred in df_folds[step].items():
+            if pd.isna(y_pred):
+                continue
+            fechas_reales.append(fecha_inicio + pd.Timedelta(days=i))
+            valores_pred.append(y_pred)
+            
+        serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+        
+        # Graficar serie real y predicción del step correspondiente
+        y.plot(ax=ax, label='Real', color='black', alpha=0.4, linewidth=1)
+        serie_pred_step.plot(ax=ax, label=f'Pred ({step})', marker='o', markersize=2.5, linewidth=1)
+        
+        ax.set_title(f"Horizonte: {step} (t+{i+1})")
+        ax.set_ylabel('Demanda (MW)')
+        ax.legend()
+        
+    # Ocultar el 8º subplot sobrante
+    for j in range(n_steps, len(axes)):
+        axes[j].set_visible(False)
+        
+    fig.suptitle(titulo, fontsize=14)
+    fig.tight_layout()
+    plt.show()
+
+¿Cómo se usarán cuando hagamos el backtesting con fold_stride=1?
+
+Una vez que obtengamos el DataFrame de predicciones (que contiene las columnas
+pred y fold), la secuencia de llamada será tan simple como:
+
+# 1. Pivotar a formato ancho
+df_folds = predicciones_por_fold(predicciones_horizonte)
+
+# 2. Calcular los errores por paso en MW (respetando los días observados)
+errores_step, error_global = calcular_error_promedio_por_step(df_folds, df_train[TARGET])
+
+# 3. Dibujar los 7 gráficos
+dibujar_predicciones_por_step(df_folds, df_train[TARGET])
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Los cambios son mínimos y todos son adecuados. La primera función no hacía falta cambiarla. Se acepta los cambios propuestos por la IA, menos el título como parámetro en la tercera función, es innecesario.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+creo que ambas funciones utilizan cosas interesantes que la otra no, júntalas en
+una sola función y permite variables exógenas:
+
+def backtesting_modelo(forecaster, datos, cv, **kwargs): """Backtesting de un
+predictor univariante (sobre la serie objetivo) o multivariante (sobre todas las
+series).""" if isinstance(forecaster, ForecasterDirectMultiVariate): _, pred =
+backtesting_forecaster_multiseries(forecaster=forecaster, series=datos, cv=cv,
+metric='mean_absolute_error', n_jobs='auto', verbose=False, show_progress=False,
+**kwargs) pred = pred.drop(columns='level') else: _, pred =
+backtesting_forecaster(forecaster=forecaster, y=datos[objetivo], cv=cv,
+metric='mean_absolute_error', n_jobs='auto', verbose=False, show_progress=False,
+**kwargs) return pred
+
+def backtesting_modelo(forecaster, y, cv, **kwargs): """Backtesting de
+forecaster con las particiones de cv, ajustando la diferenciación al
+predictor.""" cv = deepcopy(cv) cv.set_params({'differentiation':
+getattr(forecaster, 'differentiation_max', None)}) _, predicciones =
+backtesting_forecaster( forecaster = forecaster, y = y, cv = cv, metric =
+'mean_absolute_error', n_jobs = 'auto', verbose = False, show_progress = False,
+**kwargs ) return predicciones
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes una versión unificada que combina lo mejor de ambas funciones:
+preserva la configuración del objeto de validación cruzada (cv) mediante una
+copia profunda, adapta dinámicamente la diferenciación, maneja modelos
+univariantes y multivariantes, y añade soporte completo para variables exógenas
+(contemplando además la excepción de modelos base como los Naïve):
+
+from copy import deepcopy
+import pandas as pd
+from skforecast.model_selection import (
+    backtesting_forecaster,
+    backtesting_forecaster_multiseries,
+)
+
+
+def backtesting_modelo(forecaster, datos, cv, exog=None, **kwargs):
+    """Backtesting uniforme adaptado a modelos univariantes (con o sin exog) y multivariantes."""
+    cv = deepcopy(cv)
+    cv.set_params(
+        {"differentiation": getattr(forecaster, "differentiation_max", None)}
+    )
+
+    if isinstance(forecaster, ForecasterDirectMultiVariate):
+        _, pred = backtesting_forecaster_multiseries(
+            forecaster=forecaster,
+            series=datos,
+            exog=exog,
+            cv=cv,
+            metric="mean_absolute_error",
+            n_jobs="auto",
+            verbose=False,
+            show_progress=False,
+            **kwargs,
+        )
+        pred = pred[pred["level"] == TARGET].drop(columns="level")
+    else:
+        # Si es Naïve, no se le pueden pasar exógenas aunque existan
+        usa_exog = (
+            None if isinstance(forecaster, ForecasterEquivalentDate) else exog
+        )
+
+        _, pred = backtesting_forecaster(
+            forecaster=forecaster,
+            y=datos[TARGET] if isinstance(datos, pd.DataFrame) else datos,
+            exog=usa_exog,
+            cv=cv,
+            metric="mean_absolute_error",
+            n_jobs="auto",
+            verbose=False,
+            show_progress=False,
+            **kwargs,
+        )
+    return pred
+
+Puntos clave de esta integración:
+
+1.  Aislamiento del CV (deepcopy): Evita efectos secundarios mutando el
+    generador de particiones original al inyectar el parámetro differentiation.
+2.  Soporte de variables exógenas (exog): Se propaga tanto en el flujo
+    multivariante como en el univariante.
+3.  Control de compatibilidad con modelos Naïve (ForecasterEquivalentDate):
+    Previene errores de ejecución anulando las exógenas (usa_exog = None) si el
+    modelo base no las admite.
+4.  Filtrado específico en multivariante: Se queda únicamente con la serie
+    objetivo (TARGET) y limpia la columna de metadatos level.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+En teoría parece que es correcta, los ha unificado de forma fiel. Habrá que comprobar más adelante si se debe realizar algún cambio.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
 \end{Verbatim}
 \end{iaprompt}
@@ -4399,7 +4993,6 @@ La solución es bastante limpia y concuerda con lo que tenía en mente de llamar
 \begin{iaanalisis}
 
 \end{iaanalisis}
-
 
 
 
