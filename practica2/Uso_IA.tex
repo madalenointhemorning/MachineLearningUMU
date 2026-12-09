@@ -5331,6 +5331,51 @@ Se contrasta que las conclusiones del texto reflejen con precisión las curvas d
 
 
 
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vamos a empezar la memoria de la practica 2, de momento solo vamos a incluir el EDA. Fijate en como hicimos mi compañero y yo en la anterior entrega la memoria y fijate en lo comentado en las celdas del markdown del eda. Recuerda que el numero máximo de paginas es 15, por lo que hay que dejar hueco para las siguientes partes, por lo que no se podrá hablar de todo del EDA, hay que extraer lo justo y necesario, incluyendo las propias figuras que se generan que acompañan a las explicaciones. Crea la carpeta memoria dentro de practica2/docs/ y ahi incluye el .tex para que podamos ir cambiando cosas y el pdf compilado
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Memoria creada en practica2/docs/memoria/ con la introducción y el EDA. Compila sin errores ni avisos: 5 páginas en total (portada y resumen, unas 3,7 de EDA y la bibliografía), así que quedan unas 10 para el resto. No he hecho commit.
+
+Archivos: memoria.tex (mismo formato IEEEtran a una columna que la P1, en español), referencias.bib y memoria.pdf (latexmk -pdf). Las figuras se leen directamente de practica2/figuras/, así que si se vuelve a ejecutar el EDA la memoria se actualiza al recompilar.
+
+Qué incluye (sección II, «Materiales y análisis exploratorio»):
+1. Descripción de los datos y aclaración de que el EDA usa la serie completa, sin partición.
+2. Calidad de los datos: zona horaria y cambios de hora (media diaria, ±4,2 %), huecos no aleatorios de demanda_real e imputación propuesta (previsión de REE o semana anterior), hueco estructural del pvpc, gen_fuel_gas vacía y generación neta negativa.
+3. Estructura de la serie (figuras 1 y 2): dos estacionalidades, tendencia, episodios puntuales y festivos.
+4. Autocorrelación (figura 3): retardos 1-7, ampliables a 14-15.
+5. Descomposición (figura 4, MSTL): aditiva, fuerzas F_T y F_S, atípicos que no se eliminan.
+6. Transformación y estacionariedad, solo en texto (Box-Cox lambda = 1,60, ADF y KPSS).
+7. Variables exógenas (tabla I reducida) y fuga de información de las previsiones de REE.
+8. Conclusiones del EDA en cuatro puntos.
+
+Fuera por espacio: figuras del hueco de demanda, comparativa anual, imputación, descomposición clásica, histogramas y ACF de las diferencias, transformación y correlaciones (sus conclusiones sí están en el texto).
+
+A revisar: las cifras salen de las salidas del 01_eda.ipynb ejecutado el 5 de diciembre; bibliografía nueva (FPP3, MSTL, ADF, KPSS, Box-Cox, statsmodels, skforecast 0.18.0); coma decimal y babel en español; la memoria de la P1 tenía \IEEEPARSTART, que no existe (la macro es \IEEEPARstart); el resumen es provisional y hay % TODO para el resto. Si falta espacio, lo primero que se puede quitar es la figura 2.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pide empezar la memoria solo con el EDA, con el formato de la entrega anterior, respetando lo escrito en los markdown del notebook y con el límite de 15 páginas en mente. La IA extrajo los textos y las salidas del notebook, eligió cuatro figuras y resumió el resto en el texto y en una tabla, y tuvo que recortar una primera versión que ocupaba demasiado. Leí la memoria y comprobé que respeta lo indicado en el notebook. Las referencias nuevas que añadió hay que comprobarlas antes de la entrega. La elección de qué figuras entran es provisional hasta ver cuánto ocupan las demás secciones, y se irán perfilando las explicaciones poco a poco.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+vale, la he leido y respeta las indicaciones escritas en el notebook. Apunta esto en el documento de prompts. 
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Claude Opus 5.5 en Claude Code}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Creado este registro de la sesión en Uso_IA.tex. No he hecho commit.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se pide registrar los prompts de la sesión con el formato del documento de uso de IA que se entrega.
+\end{iaanalisis}
 
 
 
