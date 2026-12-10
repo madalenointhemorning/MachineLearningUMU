@@ -5381,6 +5381,1331 @@ Se pide registrar los prompts de la sesión con el formato del documento de uso 
 
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Háblame del modelo LGBMRegressor. Dime qué aspectos hay te tener en cuenta, si el modelo las variables categóricas hay que hacer one-hot u ordinal, si es obligatorio escalar las variables, etc. Mi problema es sobre predicción de la demanda eléctrica diaria para los próximos 7 días, vamos, un problema de series temporales de machine learning
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+`LGBMRegressor` (de **LightGBM**) es un modelo de *gradient boosting* basado en árboles de decisión que crece los árboles **por hojas (*leaf-wise*)** en lugar de por niveles (*level-wise*). Suele ser muy rápido y preciso en datos tabulares, incluidas series temporales transformadas a formato supervisado.
+
+Para predecir la **demanda eléctrica diaria a 7 días vista**, debes tener en cuenta estos puntos clave:
+
+---
+
+### 1. ¿Es obligatorio escalar las variables numéricas?
+
+**No.** Los modelos basados en árboles (como LightGBM) toman decisiones mediante cortes o umbrales en cada variable (por ejemplo, `temperatura > 28.5` o `demanda_lag_7 <= 42000`). Escalar o normalizar variables numéricas no cambia el orden de los valores ni dónde caen los cortes óptimos del árbol.
+
+* **Excepción práctica:** Solo suele interesar escalar si vas a combinar predicciones o *features* con modelos lineales/redes neuronales, o si quieres interpretar magnitudes en un contexto externo, pero para el propio `LGBMRegressor` no es necesario.
+
+---
+
+### 2. Variables categóricas: ¿One-Hot, Ordinal o nativas de LightGBM?
+
+En LightGBM tienes tres opciones, y **no siempre conviene hacer *one-hot encoding***:
+
+* **Soporte nativo de LightGBM (recomendado en muchos casos):** Si conviertes la columna a tipo `category` en pandas (y la pasas como categórica a LightGBM), el algoritmo busca particiones óptimas del conjunto de categorías sin crear decenas de columnas nuevas. Es especialmente útil cuando tienes variables como `dia_semana`, `tipo_dia` (laborable, festivo, víspera) o `zona_tarifaria`.
+* **Codificación ordinal / entera (`OrdinalEncoder` o mapeo entero):** Funciona bien en árboles si el número de categorías es moderado y el modelo las trata como categóricas (`category`). Si las dejas como un simple entero sin marcarlas como categóricas, el árbol las tratará como ordenadas numéricamente (lo cual puede tener sentido en `mes` o `dia_semana`, pero no en un código sin orden).
+* **One-Hot Encoding:** Suele ser **menos recomendable** en árboles profundos o con muchas categorías porque fragmenta los datos, hace los árboles más anchos/lentos y puede diluir la importancia de categorías poco frecuentes. Solo merece probarse si tienes muy pocas categorías (por ejemplo, 2 a 4) y validas en CV que mejora frente al manejo nativo.
+
+---
+
+### 3. Claves específicas para demanda eléctrica diaria a 7 días
+
+Convertir una serie temporal a *machine learning* requiere cuidar mucho la estructura temporal para evitar fugas de información (*data leakage*):
+
+* **Horizonte de 7 días (Directo vs. Recursivo):**
+* **Enfoque recursivo:** Entrenas un modelo a 1 día vista (`t+1`), predices el día 1, usas esa predicción como *lag* para predecir el día 2, y así hasta el día 7. Es sencillo, pero **acumula error** día a día.
+* **Enfoque directo (o multi-horizonte):** Entrenas 7 modelos (uno para `t+1`, otro para `t+2`, ..., otro para `t+7`) o una estrategia directa por horizonte. Suele dar resultados más estables a 6–7 días porque cada modelo se especializa en qué información es realmente conocida para ese horizonte.
+
+
+* **Lags y ventanas móviles sin fuga:** Para predecir el día `t + h` (con `h` de 1 a 7), el último valor real de demanda conocido al momento de hacer la predicción es el del día `t` (o `t-1` según la hora de corte diaria). Si construyes *lags* o medias móviles, asegúrate de que todos los valores reales usados estén disponibles **antes** de emitir el pronóstico. Los *lags* de 7, 14 y 21 días son muy potentes en demanda eléctrica por la estacionalidad semanal.
+* **Variables de calendario y meteorología:** La demanda eléctrica depende fuertemente del **efecto calendario** (lunes vs. domingo, festivos nacionales/locales, puentes, estacionalidad anual) y de la **temperatura** (calefacción en invierno, refrigeración en verano, máximas/mínimas o grados-día). Recuerda que para `t+1` a `t+7` usarás **previsiones meteorológicas**, no temperaturas reales futuras.
+* **Validación cruzada temporal:** Nunca uses *K-Fold* aleatorio. Usa **TimeSeriesSplit** o validación *walk-forward* (ventanas expansivas o deslizantes) respetando el horizonte de 7 días para medir el error real de predicción a una semana.
+* **Función de pérdida y atípicos:** El objetivo por defecto (`regression`, equivalente a L2/MSE) optimiza la media y es sensible a picos extremos (olas de calor/frío o festivos raros). Si te interesa más el error absoluto medio o reducir el impacto de picos atípicos, prueba `regression_l1` (MAE) o `huber`.
+
+---
+
+### 4. Hiperparámetros y ajustes que conviene vigilar
+
+En series temporales diarias suele haber **menos filas** que en otros problemas tabulares (por ejemplo, unos pocos miles de días). Si dejas los hiperparámetros por defecto sin control, `LGBMRegressor` puede sobreajustar (*overfit*) rápido:
+
+* Controla la complejidad con `num_leaves` (por ejemplo, valores moderados como 15–31 en lugar de números altos), `min_child_samples` (mínimo de muestras por hoja para evitar hojas muy específicas) y `learning_rate` bajo (por ejemplo, `0.03`–`0.05`) acompañado de *early stopping* sobre un conjunto de validación temporal.
+* Revisa si la serie tiene **tendencia creciente o decreciente** a largo plazo: los modelos de árboles **no extrapolan** por encima del máximo ni por debajo del mínimo visto en entrenamiento. Si la demanda crece año a año, detrendizar, trabajar con diferencias/ratios o incluir variables temporales/estructurales bien diseñadas ayuda mucho.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con la explicación sobre LightGBM pude revisar qué partes de nuestra práctica estaban bien planteadas y qué cosas convenía corregir. Por un lado, vimos que en nuestro código ya estábamos haciendo bien lo básico para un problema de series temporales (no escalar las variables para LightGBM, evitar fugas de información quitando las variables futuras reales y fijar min\_child\_samples=5 para que el modelo no ignore días poco frecuentes como los festivos). Además, en el backtesting comprobamos que al tener pocos datos la estrategia recursiva aguantaba mejor que entrenar 7 modelos directos. Sin embargo, en el preprocesado le estábamos pasando a LightGBM el one-hot encoding manual de los días de la semana y términos de Fourier que solo tenían sentido para Ridge, cuando LightGBM trabaja mejor si recibe directamente las variables categóricas como category. Por eso, la mejora más limpia para la práctica es dejarle a LightGBM las categóricas nativas y meter el escalado y el one-hot únicamente dentro del pipeline de Ridge.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Háblame del modelo RandomForestRegressor. Dime qué aspectos hay te tener en cuenta, si el modelo las variables categóricas hay que hacer one-hot u ordinal, si es obligatorio escalar las variables, etc. Mi problema es sobre predicción de la demanda eléctrica diaria para los próximos 7 días, vamos, un problema de series temporales de machine learning 
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+`RandomForestRegressor` (de librerías como `scikit-learn`) es un modelo de ensamble basado en múltiples **árboles de decisión de regresión** entrenados en paralelo sobre muestras *bootstrap* (con reemplazo) y subconjuntos aleatorios de variables (*feature bagging*). Para predecir, promedia las salidas de todos los árboles del bosque.
+
+En **predicción de demanda eléctrica diaria a 7 días**, funciona bien como modelo base sólido para capturar relaciones no lineales (por ejemplo, cómo sube la demanda en olas de frío o calor, o la diferencia entre laborables, sábados y domingos), pero tiene **limitaciones importantes por su naturaleza arbórea y de serie temporal** que debes gestionar bien.
+
+---
+
+### 1. ¿Es obligatorio escalar las variables numéricas?
+
+**No, no es obligatorio.**
+
+* Cada división en un árbol de decisión evalúa umbrales del tipo `variable <= umbral`. Escalar o normalizar una variable (con `StandardScaler` o `MinMaxScaler`) no cambia el orden relativo de los valores ni la estructura de los cortes en los árboles.
+* **Cuándo sí conviene o importa:**
+* Si usas **importancia por permutación** (*permutation importance*) o combinas el *dataset* con modelos lineales/redes neuronales en un ensamble (*stacking*).
+* En general, para `RandomForestRegressor` puro puedes dejar variables como temperatura (°C), potencia (MW) o retardos en sus unidades originales.
+
+
+
+---
+
+### 2. Variables categóricas: ¿One-Hot o Ordinal?
+
+En `RandomForestRegressor` de `scikit-learn`, el modelo **espera entradas numéricas** (a diferencia de implementaciones nativas como LightGBM o CatBoost que manejan categorías con particiones óptimas de subconjuntos).
+
+* **Codificación Ordinal (`OrdinalEncoder` o mapeo entero):**
+* **Ventaja:** mantiene una sola columna y es muy eficiente en memoria y velocidad cuando hay muchas categorías.
+* **Matiz importante:** un árbol puede aislar una categoría concreta si hace suficientes cortes (`x == 2`), pero asignar números `0, 1, 2, 3...` impone un orden numérico artificial (por ejemplo, a *día de la semana*: lunes=0, domingo=6). Si la variable es verdaderamente nominal (p. ej., tipo de alerta meteorológica), el orden arbitrario puede sesgar ligeramente los cortes tempranos.
+
+
+* **One-Hot Encoding (`OneHotEncoder`):**
+* **Ventaja:** trata cada categoría de forma simétrica sin inventar un orden numérico.
+* **Desventaja:** si tienes muchas categorías o alta cardinalidad, dispersa la información entre muchas columnas y diluye la probabilidad de que una columna concreta sea elegida en un split aleatorio (`max_features`).
+
+
+* **Recomendación práctica para demanda eléctrica:**
+* Para **día de la semana** (`0..6`) o **mes** (`1..12`), la codificación ordinal (o variables cíclicas `seno`/`coseno` para estacionalidad anual/semanal) suele funcionar muy bien y de forma compacta.
+* Para categorías nominales con pocas clases (p. ej., tipo de día: laborable / festivo / víspera), **One-Hot** es limpio y seguro. Evita *target encoding* calculado sobre todo el conjunto si puede filtrar información temporal (*data leakage*).
+
+
+
+---
+
+### 3. Aspectos clave para predecir la demanda diaria a 7 días
+
+Un bosque aleatorio no entiende el tiempo por sí solo: **ve cada fila como una tabla de características**. Para predecir los próximos 7 días ($d+1, d+2, \dots, d+7$), debes diseñar el problema con cuidado:
+
+1. **Incapacidad de extrapolar tendencias (*out-of-range*):**
+* Un árbol de regresión predice el promedio de las muestras que caen en una hoja. Nunca devolverá un valor mayor que el máximo ni menor que el mínimo observado en el entrenamiento.
+* Si la demanda eléctrica crece año tras año por electrificación, calor extremo inédito o crecimiento de consumo, el modelo **se quedará corto** en picos nuevos.
+* **Solución habitual:** entrenar sobre la **diferencia o ratio** respecto a una línea base/tendencia, o incluir variables de tendencia/contexto y vigilar el periodo de entrenamiento.
+
+
+2. **Estrategia de horizonte a 7 días (Directa, Multi-salida o Recursiva):**
+* **Multi-salida (`y` con 7 columnas: `demanda_t+1` ... `demanda_t+7`):** `RandomForestRegressor` soporta objetivos múltiples de forma nativa. Entrena un solo bosque que predice los 7 días a la vez; es rápido y coherente, aunque cada árbol optimiza el error conjunto de los 7 horizontes.
+* **Directa (7 modelos, uno por horizonte `h = 1..7`):** entrenas un modelo para mañana, otro para pasado mañana, ..., hasta el día +7. Suele dar mayor precisión porque cada modelo se especializa en qué información es fiable a esa distancia (por ejemplo, a 7 días el pronóstico meteorológico tiene más error y los retardos más recientes ya no están disponibles).
+* **Recursiva:** predices `t+1`, usas esa predicción como *lag* para `t+2`, y así hasta `t+7`. En series diarias a 7 días suele acumular error más rápido que la estrategia directa o multi-salida.
+
+
+3. **Variables recomendadas (*feature engineering*):**
+* **Retardos (*lags*) seguros:** si predices desde el origen $t$ (conociendo datos hasta el día $t$), para el horizonte $t+h$ ($h \in \{1..7\}$) solo puedes usar retardos que ya conocerás o que no incurran en fuga de datos. En enfoque **directo** para el horizonte $+h$, los retardos de demanda más recientes disponibles en el momento de predecir son `demanda_t`, `demanda_{t-1}`, `demanda_{t-7}`, `demanda_{t-14}`, etc.
+* **Estadísticos móviles:** medias o máximos/mínimos de los últimos 7, 14 o 28 días hasta el momento de corte.
+* **Calendario y festivos:** día de la semana, fin de semana, festivos nacionales/locales (muy críticos en demanda eléctrica, ya que caen drásticamente respecto a un laborable), puentes y estacionalidad anual.
+* **Meteorología:** temperatura media/máxima/mínima (y grados-día de calefacción/refrigeración), nubosidad o radiación si afecta a autoconsumo/climatización. **Crucial:** en producción, para $t+1 \dots t+7$ usarás **pronósticos meteorológicos**, no datos reales; entrena o valida teniendo en cuenta esa incertidumbre si es posible.
+
+
+4. **Validación temporal (nunca *K-Fold* aleatorio):**
+* Mezclar días al azar filtra el futuro en el pasado y da métricas engañosamente buenas.
+* Usa **validación cruzada temporal (`TimeSeriesSplit`)** o *rolling/expanding window* respetando el horizonte de 7 días y un margen (*gap*) si aplica, evaluando con **MAE**, **RMSE** y **MAPE** (o **wMAPE**).
+
+
+5. **Hiperparámetros importantes:**
+* `n_estimators`: por ejemplo `200`–`500` para estabilizar la varianza.
+* `min_samples_leaf`: subirlo ligeramente (p. ej. `3`–`10`) ayuda a suavizar predicciones y reducir sobreajuste en ruido diario.
+* `max_features`: probar `1.0`, `"sqrt"` o `0.5`–`0.8` según cuántas variables redundantes tengas (en series con muchos *lags* correlacionados, limitar `max_features` evita que todos los árboles repitan el mismo *lag* principal).
+* `n_jobs=-1`: para paralelizar el entrenamiento en CPU.
+
+
+
+---
+
+### Resumen rápido
+
+| Cuestión | Respuesta para `RandomForestRegressor` |
+| --- | --- |
+| **¿Escalar variables?** | **No es obligatorio**; los cortes por umbral son invariantes al escalado. |
+| **¿One-Hot u Ordinal?** | **Ordinal** (o cíclico) para variables ordenadas/estacionales o de alta cardinalidad; **One-Hot** para categorías nominales con pocas clases. |
+| **¿Extrapolación de tendencias?** | **No extrapola** fuera del rango visto en entrenamiento; vigila tendencias crecientes y picos extremos. |
+| **Horizonte de 7 días** | Prefiere **estrategia directa** (un modelo por día `+1` a `+7`) o **multi-salida**, y valida siempre con **cortes temporales**. |
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con la explicación sobre RandomForestRegressor vimos que en nuestro código se le metió a Random Forest el one-hot de los días de la semana y los términos de Fourier (senos/cosenos) que correspondían más a Ridge, fragmentando la información del calendario en lugar de usar variables enteras más limpias (dia\_semana, mes), aunque sí acertamos al poner max\_depth=8 para controlar el sobreajuste y que no se disparara el tiempo en los 78 folds. Además, en el backtesting se confirmó lo que dice la consulta, que la estrategia recursiva aguanta bien hasta el día 5, pero a partir del día 6 y 7 acumula error más rápido y la estrategia directa pasa a rendir mejor. También encajó con el EDA que, al tener una tendencia ligeramente decreciente de la demanda entre 2021 y 2023 (unos -5\% en dos años) y al no extrapolar fuera del rango visto en entrenamiento, Random Forest tiende a sobrepredicir con sesgo negativo. Por lo tanto, se llega a la conclusión que los modelos de árbol no necesitan StandardScaler ni transformaciones de Fourier y que lo más limpio es aislar el OneHotEncoder y el escalado dentro del pipeline de Ridge, dejando a los árboles con sus variables de calendario.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Háblame del modelo Ridge. Dime qué aspectos hay te tener en cuenta, si el modelo las variables categóricas hay que hacer one-hot u ordinal, si es obligatorio escalar las variables, etc. Mi problema es sobre predicción de la demanda eléctrica diaria para los próximos 7 días, vamos, un problema de series temporales de machine learning
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Ridge** (o regresión ridge / L2) es una regresión lineal regularizada que añade una penalización proporcional al cuadrado de los coeficientes para reducir el sobreajuste y estabilizar las estimaciones cuando hay variables correlacionadas (muy habitual en series temporales con rezagos, medias móviles y variables meteorológicas).
+
+La función objetivo minimiza:
+
+$$\min_{\beta} \sum_{i=1}^{n} \left(y_i - \beta_0 - \sum_{j=1}^{p} x_{ij}\beta_j\right)^2 + \alpha \sum_{j=1}^{p} \beta_j^2$$
+
+donde $\alpha \ge 0$ controla la fuerza de regularización: a mayor $\alpha$, más se encogen los coeficientes hacia cero (sin anularlos del todo, a diferencia de Lasso).
+
+---
+
+### 1. ¿Es obligatorio escalar las variables?
+
+**En la práctica, sí — es imprescindible** si aplicas una penalización $\alpha$ común a todas las variables.
+
+* **Por qué:** La penalización $\alpha \sum \beta_j^2$ castiga la magnitud de cada coeficiente $\beta_j$. Si una variable está en escala de miles (p. ej., temperatura o demanda en MW) y otra en escala de $0$ a $1$ (p. ej., indicador de festivo), sus coeficientes tendrán escalas opuestas y el castigo L2 será desigual.
+* **Cómo hacerlo sin fuga de datos (`data leakage`):** Ajusta el escalador (`StandardScaler` o `RobustScaler`) **solo** sobre el conjunto de entrenamiento (o dentro de cada *fold* de validación temporal) y luego transforma validación/test. No escales la variable objetivo $y$ salvo que quieras hacerlo por comodidad numérica (si lo haces, recuerda desescalar las predicciones).
+
+---
+
+### 2. Variables categóricas: ¿One-Hot o Ordinal?
+
+Para variables categóricas nominales —como **día de la semana** (`lunes`..`domingo`), **tipo de día** (`laborable`, `sábado`, `domingo`, `festivo`) o **mes/temporada**— **usa One-Hot Encoding** (evitando la multicolinealidad exacta con `drop_first=True` o dejando que Ridge la absorba, aunque `drop_first=True` o `OneHotEncoder(drop='first')` suele ser más limpio para interpretar).
+
+* **Por qué evitar Ordinal Encoding en nominales:** Si codificas `lunes = 0`, `martes = 1`, ..., `domingo = 6`, impones una relación lineal artificial (como si el domingo fuera "6 veces" o estuviera a distancia 6 del lunes, cuando lunes y domingo están pegados en la semana).
+* **Cuándo sí usar otras opciones:**
+* Si hay una **jerarquía real** (p. ej., nivel de alerta meteorológica: `bajo < medio < alto`), el codificado ordinal tiene sentido.
+* Para variables cíclicas como **día del año** o **día de la semana**, además de *one-hot* o junto a él, funciona muy bien la **codificación cíclica con seno y coseno** ($\sin(2\pi k / P)$, $\cos(2\pi k / P)$).
+
+
+
+---
+
+### 3. Aspectos clave para predecir demanda eléctrica diaria a 7 días
+
+Predecir un horizonte de **7 días** en demanda eléctrica tiene particularidades frente a predecir solo $t+1$:
+
+1. **Estrategia multi-horizonte (`Direct` vs. `Recursive`):**
+* **Enfoque Directo (muy recomendado en Ridge):** Entrena un modelo Ridge distinto para cada horizonte $h \in \{1, 2, 3, 4, 5, 6, 7\}$ (o usa `MultiOutputRegressor` con un estimador por horizonte). Evita que los errores de predicción de los días $t+1 \dots t+6$ se acumulen en el día $t+7$.
+* **Enfoque Recursivo:** Predice $t+1$, usa esa predicción como *lag* para $t+2$, y así hasta $t+7$. Es más sencillo de mantener, pero propenso a propagar errores y a suavizar la curva hacia la media en los últimos días.
+
+
+2. **Disponibilidad real de variables en el horizonte $t+h$:**
+* **Lags de demanda:** Si predices hasta $t+7$ desde el origen $t$, un rezago `demanda(t-7)` sí se conoce en el momento $t$, pero `demanda(t-1)` solo está disponible cuando predices $t+1$ (en horizontes mayores tendrás que usar *lags* mayores o valores predichos si vas recursivo). Ten mucho cuidado de **no filtrar** valores futuros reales al construir el dataset tabular.
+* **Variables exógenas (temperatura, calendario, festivos):** El calendario y los festivos se conocen con antelación; la temperatura futura viene de pronósticos meteorológicos (en histórico, usa pronósticos o asume incertidumbre creciente conforme aumenta $h$).
+
+
+3. **Validación temporal (nunca `KFold` aleatorio):**
+* Usa **`TimeSeriesSplit`** o **validación rodante / expansiva (*rolling / expanding window*)** evaluando bloques de 7 días completos y midiendo el error por horizonte ($h=1$, $h=3$, $h=7$) con **MAE**, **RMSE** o **MAPE** (teniendo en cuenta que en demanda eléctrica el MAPE puede distorsionarse si hay valores muy bajos o atípicos, por lo que **MAE** y **RMSE** en MW son fundamentales).
+
+
+4. **Ajuste de $\alpha$ y no linealidades:**
+* Prueba una rejilla logarítmica de $\alpha$ (p. ej., de $10^{-3}$ a $10^{4}$) dentro de la validación temporal.
+* Si la relación con la temperatura tiene forma de **U o V** (demanda sube tanto con mucho frío por calefacción como con mucho calor por aire acondicionado), una relación puramente lineal en temperatura se quedará corta; añade términos no lineales (como grados-día de calefacción/refrigeración o *splines*).
+
+
+5. **Limitación estructural de Ridge:**
+* Ridge es un modelo lineal en las características que le pases: **no extrapola tendencias crecientes nuevas** fuera del rango visto en entrenamiento de forma mágica y no capta interacciones complejas entre variables salvo que las crees explícitamente (p. ej., `es_fin_de_semana * temperatura`).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con la explicación sobre Ridge confirmamos por qué en nuestro código era obligatorio aplicar el StandardScaler únicamente dentro de su pipeline, ya que al estar la demanda en miles de MW y los festivos o indicadores en escala 0-1, sin escalado la penalización L2 castigaría de forma desigual a los coeficientes. También nos aclaró el motivo de dejar los términos de Fourier (senos y cosenos del día del año) en las variables de calendario, ya que al ser un modelo lineal, Ridge necesita esas transformaciones para capturar los ciclos semanales y anuales sin asumir una linealidad artificial entre los días o meses, mientras que a los árboles como Random Forest o LightGBM les resulta innecesario. Además, en la gráfica de errores por paso del backtesting se vio lo que dice la consulta, que es que en la estrategia recursiva Ridge tiende a suavizar hacia la media y empieza a perder precisión a partir del día 3 frente al enfoque directo, donde entrenar un modelo por horizonte evita que se arrastre el error hasta el día 7. Por lo tanto, concluimos que la arquitectura más limpia es mantener las variables de calendario enteras en el dataset general para los árboles y encapsular tanto el OneHotEncoder como el StandardScaler exclusivamente en el pipeline de Ridge junto a las variables de seno/coseno, ya que son innecesarias para los modelos no lineales pero para Ridge sí beneficia su uso.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Así?
+
+Para la selección de los tres modelos se han elegido un modelo lineal y dos modelos no lineales basados en árboles para así poder comprobar si las relaciones no lineales de la demanda eléctrica (como el efecto de la temperatura o los festivos) compensan frente a la sencillez y velocidad de un enfoque lineal:
+
+- **Ridge**: Se trata de un modelo de regresión lineal con regularización L2. Es el modelo más sencillo e interpretable. Necesita estandarizar las variables, así que se usa dentro de un pipeline con `StandardScaler`. La versión 0.18 de `skforecast` tiene un fallo con los pipelines en la estrategia directa: copia el regresor de cada paso con una copia superficial, que comparte los pasos internos del pipeline, así que los 7 modelos acabarían siendo el del último paso entrenado (con solo la demanda, el MAE de Ridge pasaba de unos 1.275 MW a más de 2.100). Para evitarlo usamos `PipelineCopiable`, un pipeline que al copiarse se clona sin entrenar. No puede procesar días de la semana ([0-6]) o meses ([1-12]) como enteros continuos porque asumiría que hay una relación lineal (que el domingo es 6 veces el lunes o que diciembre es 12 veces enero). Por lo tanto, se requiere realizar One-Hot-Encoding. En teoría, una estrategia recursiva tiende a suavizar las predicciones hacia la media en los últimos días y es propenso a propagar errores, por lo que se teoriza que una estrategia directa es la que mejor funcione para el modelo. 
+
+- **Random forest**: Se trata de un ensamble de árboles de decisión. No requiere estandarización. Puede procesar variables numéricas u ordinales, por lo que no es necesario transformar las variables exógenas de calendario respecto a cómo se quedaron en el preprocesamiento. Como predice el promedio de las muestras que caen en una hoja, nunca devolverá un valor mayor que el máximo ni menor que el mínimo observado en el entrenamiento y en el EDA se comprobó una ligera tendencia decreciente (-5 % entre 2021 y 2023), por lo que es probable que sobreprendiga ligeramente en picos nuevos.
+
+- **LightGBM**: Es un ensamble de gradient boosting de árboles que corrige en cada nuevo árbol los residuos del anterior. Al igual que con Random Forest, no requiere estandarización. Trabaja mejor si recibe directamente las variables categóricas como category. Fijamos `min_child_samples=5` (por defecto es 20) porque en el entrenamiento solo hay 20 festivos nacionales, menos aún en los primeros folds, y con hojas de al menos 20 ejemplos los árboles prácticamente no pueden separar los festivos. `importance_type='gain'` solo afecta al cálculo de las importancias (interpretabilidad, más adelante). En teoría, una estrategia directa suele dar resultados más estables a los 6-7 días que una directa, que acumula el error.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto está muy bien enfocado y recoge con mucha precisión las diferencias técnicas entre los tres enfoques. Sin embargo, tiene un par de erratas conceptuales y de redacción que debes corregir para que sea 100 % riguroso:
+
+1. En Random Forest (tendencia decreciente vs. picos nuevos):
+
+* Has escrito: "en el EDA se comprobó una ligera tendencia decreciente (-5 % entre 2021 y 2023), por lo que es probable que sobreprediga ligeramente en picos nuevos".
+* Corrección técnica: Si la serie tiene tendencia decreciente, el consumo general en los años recientes es más bajo que en el pasado. Como los árboles promedian datos históricos más antiguos y más altos, el modelo tenderá a sobrepredecir en general (sesgo ME negativo) porque "espera" consumos más altos de los que realmente hay. En cambio, si hubiera "picos nuevos al alza" (un récord histórico nunca visto), el árbol se quedaría corto (subpredeciría). Lo preciso es decir que la incapacidad de extrapolar la tendencia decreciente provocará una ligera sobrepredicción en los periodos recientes.
+
+2. En LightGBM (errata en la última frase):
+
+* Has escrito: "una estrategia directa suele dar resultados más estables a los 6-7 días que una directa, que acumula el error".
+* Se te ha duplicado la palabra "directa". Debe decir: «una estrategia directa suele dar resultados más estables a los 6-7 días que una recursiva, que acumula el error».
+
+Aquí tienes el texto corregido, pulido y manteniendo exactamente el tono analítico y técnico que buscas:
+
+Para la selección de los tres modelos se han elegido un modelo lineal y dos modelos no lineales basados en árboles para así poder comprobar si las relaciones no lineales de la demanda eléctrica (como el efecto del calendario o los festivos) compensan frente a la sencillez y velocidad de un enfoque lineal:
+
+* Ridge: Se trata de un modelo de regresión lineal con regularización L2. Es el modelo más sencillo e interpretable. Necesita estandarizar las variables, así que se usa dentro de un pipeline con StandardScaler. La versión 0.18 de skforecast tiene un fallo con los pipelines en la estrategia directa: copia el regresor de cada paso con una copia superficial, que comparte los pasos internos del pipeline, así que los 7 modelos acabarían siendo el del último paso entrenado (con solo la demanda, el MAE de Ridge pasaba de unos 1.275 MW a más de 2.100). Para evitarlo usamos PipelineCopiable, un pipeline que al copiarse se clona sin entrenar. No puede procesar días de la semana ([0-6]) o meses ([1-12]) como enteros continuos porque asumiría que hay una relación lineal (que el domingo es 6 veces el lunes o que diciembre es 12 veces enero). Por lo tanto, requiere codificación One-Hot para los días de la semana y términos cíclicos (seno y coseno) para el ciclo anual. En teoría, una estrategia recursiva tiende a suavizar las predicciones hacia la media en los últimos días y es propensa a propagar errores, por lo que se teoriza que una estrategia directa es la que mejor funcionará para este modelo.
+* Random Forest: Se trata de un ensamble de árboles de decisión por promediado (bagging). No requiere estandarización. Puede procesar variables numéricas u ordinales, por lo que no es necesario transformar las variables exógenas de calendario respecto a cómo se quedaron en el preprocesamiento. Como predice el promedio de las muestras que caen en una hoja, nunca devolverá un valor mayor que el máximo ni menor que el mínimo observado en el entrenamiento. Dado que en el EDA se comprobó una ligera tendencia decreciente (-5 % entre 2021 y 2023), es probable que el modelo tienda a sobrepredecir ligeramente (sesgo ME negativo) en los periodos más recientes al no poder extrapolar ese descenso. Al ser un ensamble no lineal, en la estrategia recursiva los pequeños errores iniciales pueden degradar con rapidez los últimos días del horizonte, por lo que esperamos una pérdida notable de precisión en los pasos 6 y 7.
+* LightGBM: Es un ensamble de gradient boosting de árboles que crece por hojas (leaf-wise) y corrige en cada nuevo árbol los residuos del anterior. Al igual que con Random Forest, no requiere estandarización. Trabaja mejor si recibe directamente las variables categóricas como category. Fijamos min_child_samples=5 (por defecto es 20) porque en el entrenamiento solo hay 20 festivos nacionales, menos aún en los primeros folds, y con hojas de al menos 20 ejemplos los árboles prácticamente no pueden separar los festivos. importance_type='gain' solo afecta al cálculo de las importancias (interpretabilidad, más adelante). En teoría, una estrategia directa suele dar resultados más estables en los horizontes lejanos (días 6 y 7) que una recursiva, la cual va acumulando error al realimentar sus propias predicciones como retardos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para corregir el texto del notebook. Se aceptan las sugerencias. En general no ha visto ningún fallo en las decisiones, por lo que se aceptan las decisiones tomadas dadas las consultas anteriores.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+en random forest regressor se deberia de hacer one-hot encoding sobre dia de la semana y mes? o bajo ningun concepto? O es un poco indiferente? lo digo para unificar un pipeline que tengo con otros modelos o hacer uno propio si es tan tan necesario
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para un Random Forest Regressor no es estrictamente necesario hacer One-Hot Encoding (OHE) en variables de tiempo como día de la semana o mes, pero tampoco está prohibido: en la práctica suele ser bastante indiferente en precisión. Si ya tienes un pipeline unificado con OHE para otros modelos (como regresiones lineales o redes neuronales), yo te recomiendo mantener el pipeline unificado siempre que el número de columnas totales no se dispare.
+
+¿Cómo trata Random Forest cada formato?
+
+Los árboles de decisión funcionan haciendo cortes (ej. mes <= 6.5), por lo que no asumen una relación lineal entre números como hace una regresión.
+
+Enfoque	Cómo lo procesa el árbol	Ventajas	Desventajas
+Numérico / Ordinal (1 al 7, 1 al 12)	Puede agrupar bloques contiguos en un solo corte (ej. lunes a viernes vs. fin de semana).	Mantiene los datos compactos y entrena más rápido.	Para aislar un día suelto del medio (ej. solo miércoles), necesita hacer dos cortes (dia > 2 y dia < 4).
+One-Hot Encoding (7 y 12 columnas)	Aísla un día o mes específico en un solo corte (ej. es_viernes == 1).	Facilita detectar comportamientos muy puntuales de un solo día o mes.	Añade 19 columnas extra (dispersión), lo que diluye un poco la selección aleatoria de variables (max_features) en cada nodo.
+Codificación Cíclica (Seno y Coseno)	Usa ondas matemáticas para conectar el domingo con el lunes y diciembre con enero.	Representa bien la continuidad temporal en modelos lineales o redes.	En árboles requiere cortes diagonales (combinando ambas columnas), lo que complica el aprendizaje sin aportar mejora real.
+
+
+¿Cuándo vale la pena separar el pipeline?
+
+• Mantén el pipeline unificado (con OHE) si tu dataset tiene pocas decenas de columnas y los tiempos de entrenamiento son razonables. La pérdida de rendimiento por usar OHE en estas dos variables es mínima o nula en la mayoría de casos.
+• Crea un pipeline propio (dejándolos como números) si tienes muchísimas variables categóricas adicionales que generan cientos de columnas con OHE, si el entrenamiento va muy lento, o si buscas exprimir hasta la última décima de error en producción.
+Si quieres, dime:
+• Qué otros modelos estás incluyendo en ese pipeline unificado
+• Cuántas columnas y filas tiene aproximadamente tu dataset
+Así te confirmo si esa configuración te va a dar algún cuello de botella o problema de rendimiento.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Anteriormente se vio que podría ser correcto separar los pipelines. Sin embargo, al discutirlo con mi compañero se dudó sobre esta decisión. Según el criterio de la asignatura visto en teoría, se debería de tener un preprocesado unificado mejor para tener una comparación más fiable entre familias de modelos. Aunque se vio anteriormente que los modelos podían trabajar con variables ordinales y soportaban categóricas, se estuvo teorizando que el impacto de realizar one-hot sobre estas pocas variables podía ser mínimo y fuese mejor unificarlo todo. Aquí la consulta recomienda dejar un único pipeline porque la decisión parece ser bastante indiferente, no parece afectar mucho al modelo en este aspecto, sino más los hiperparámetros elegidos. Además, hace referencia al seno y al coseno y aunque dice que añade complejidad innecesaria, no menciona que no sea indiferente. Por ahora queda en duda.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+es sobre todo el tratamiento de las variables exógenas de calendario. Ahora mismo tengo:
+
+
+festivos_nacionales = pd.to_datetime(list(holidays.country_holidays('ES', years=range(2021, 2025)).keys()))
+
+def variables_calendario(indice):
+    """Variables de calendario de unas fechas (se conocen de antemano para todo el horizonte)."""
+    cal = pd.DataFrame(index=indice)
+    for num, dia in enumerate(['martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'], start=1):
+        cal[f'dia_{dia}'] = (indice.dayofweek == num).astype(int)
+    cal['es_fin_de_semana'] = (indice.dayofweek >= 5).astype(int)
+    cal['es_festivo'] = indice.isin(festivos_nacionales).astype(int)
+    cal['mes'] = indice.month
+    cal['doy_sin'] = np.sin(2 * np.pi * indice.dayofyear / 365.25)
+    cal['doy_cos'] = np.cos(2 * np.pi * indice.dayofyear / 365.25)
+    return cal
+
+exog = variables_calendario(df_completo.index)
+CALENDARIO = list(exog.columns)
+
+# Comprobación: coinciden con las columnas creadas en el preprocesado
+assert (exog['es_festivo'] == df_completo['es_festivo']).all()
+assert (exog['es_fin_de_semana'] == df_completo['es_fin_de_semana']).all()
+assert (exog['mes'] == df_completo['mes']).all()
+
+def exog_entrenamiento(cols):
+    """Variables exógenas del entrenamiento (None si el modelo no usa ninguna)."""
+    return exog.loc[:FIN_ENTRENAMIENTO, cols] if cols else None
+
+print(f'Variables de calendario ({len(CALENDARIO)}): {CALENDARIO}')
+exog.head(8)
+
+Mis modelos son Ridge, Random Forest y LightGBM
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Con el código que tienes ahora mismo, tu tabla de variables exógenas funciona bien para unificar los tres modelos, pero tiene un detalle crítico que penaliza directamente a Ridge: la columna mes está como número del 1 al 12.
+Tu función variables_calendario genera 12 columnas muy limpias y compactas, por lo que no hay ningún problema de dimensionalidad ni lentitud para Random Forest o LightGBM. Sin embargo, para que los tres modelos compitan en igualdad de condiciones dentro del mismo pipeline, conviene revisar cómo afecta cada bloque a cada algoritmo:
+
+Cómo afecta tu código actual a cada modelo
+
+
+Variable en tu código	Ridge (Lineal)	Random Forest / LightGBM (Árboles)
+dia_martes a dia_domingo (One-Hot sin lunes)	Ideal. Evita la multicolinealidad (trampa de las variables ficticias) al dejar el lunes como referencia.	Funciona perfecto. Solo son 6 columnas; los árboles las aprovechan sin perder rendimiento.
+es_fin_de_semana y es_festivo	Muy útil. Captura saltos bruscos de nivel en días clave.	Muy útil. Permite cortes directos y limpios en los nodos.
+doy_sin y doy_cos	Fundamental. Captura la estacionalidad anual suave de forma continua.	Redundante pero inofensivo. Ayuda poco frente a mes, pero 2 columnas extra no molestan.
+mes (1 al 12)	Problemático. Ridge asume una línea recta entre enero (1) y diciembre (12) (ej. diciembre pesa 12 veces más que enero).	Ideal. Los árboles hacen cortes por rangos o categorías sin asumir linealidad.
+
+
+Qué ajustaría yo para unificarlo del todo
+
+1. Para Ridge (obligatorio si quieres que rinda bien): No le pases mes como número entero. Si quieres un único DataFrame exog para todos sin tocar pipelines distintos, sustituye mes por One-Hot Encoding de los meses (dejando enero fuera como referencia, igual que hiciste con el lunes). Pasarías de 12 a 22 columnas en total, un tamaño diminuto que Random Forest y LightGBM digieren sin despeinarse.
+2. Si prefieres mantener dos versiones mínimas: Deja el DataFrame exactamente como lo tienes para Random Forest y LightGBM, y para Ridge pásale exog.drop(columns=['mes']) (ya que doy_sin y doy_cos ya están haciendo el trabajo de modelar el ciclo anual para el modelo lineal) o añádele los dummies de mes solo a Ridge mediante un ColumnTransformer.
+3. Un detalle extra en festivos (España): En España los festivos autonómicos y locales mueven mucho la demanda según el sector. En holidays.country_holidays('ES', ...), puedes añadir el parámetro subdiv='MD' (o la comunidad autónoma que aplique a tus datos) para mejorar la precisión en los tres modelos a la vez.
+Si quieres, dime:
+• Si tus datos son de una comunidad autónoma concreta o a nivel nacional en España
+• Qué variable objetivo estás prediciendo (ventas, tráfico web, consumo eléctrico, etc.)
+Así te digo si conviene añadir alguna variable exógena extra como víspera de festivo o puentes, que suelen mejorar mucho a Ridge y a los árboles en series españolas.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Confirma que se pueden unificar sin problemas. Menciona que los meses se deberían de codificar con One-Hot. Eso se iba a realizar más adelante, estaba apuntado en el texto anterior cuando se explicaron los modelos, pero no se había hecho. Que la IA comentase esto sin decidir que habría que separarlos da esperanzas para permitir un pipeline unificado, pero falta presionar más sobre este tema.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+estoy consumiendo consumo eléctrico diario y sí, pasar a One-Hot los meses se iba a realizar, fallo mío que aún no lo he cambiado. Sabiendo esto, debería de seguir unificándolos?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, mantén el pipeline unificado sin dudarlo. Al pasar los meses a One-Hot Encoding y tratándose de consumo eléctrico diario, las ~22 columnas resultantes encajan perfectamente en Ridge, Random Forest y LightGBM sin perjudicar a ninguno.
+En series de demanda eléctrica diaria ocurren dinámicas muy específicas que hacen que esta tabla unificada funcione especialmente bien para los tres algoritmos:
+
+Por qué funciona tan bien en consumo eléctrico
+
+• Efecto mes + ondas (doy_sin, doy_cos) en conjunto: En electricidad hay cambios bruscos por calendario que una onda suave no captura sola (por ejemplo, agosto en España tiene un desplome industrial enorme frente a julio y septiembre, y diciembre tiene el parón navideño). Con el One-Hot de mes los tres modelos capturan ese escalón mensual, mientras que doy_sin y doy_cos suavizan la transición térmica (frío/calor) dentro de cada mes.
+• Tamaño mínimo para los árboles: Pasar a 22 columnas binarias/continuas es totalmente ligero para Random Forest y LightGBM. En demanda eléctrica diaria (donde normalmente tienes entre 1.000 y 3.000 filas si abarcas varios años), 22 variables no generan dispersión ni frenan el entrenamiento.
+• Comparación justa: Usar exactamente la misma matriz exog te garantiza que, cuando evalúes métricas (MAE, RMSE o MAPE), estás comparando la capacidad real de cada algoritmo sobre la misma información y no diferencias causadas por el preprocesado.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Confirma que unificar es más justo y recomienda realizarlo. En la siguiente consulta se buscará ver si realmente afectaría con los cambios en los que se tiene duda.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+entonces que se esté haciendo one-hot creando 17 variables nuevas en los 3 modelos y usar el seno/coseno no produce tanto impacto como para decidir separarlos? Sigue siendo buena idea tenerlos unificados?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, sigue siendo una excelente idea mantenerlos unificados. Tener ~22 columnas en total (incluyendo las 17 binarias de días y meses más seno y coseno) es un volumen tan bajo que no penaliza ni a Random Forest ni a LightGBM, y además te ahorra duplicar código y posibles errores de mantenimiento.
+
+Por qué esas 17 variables extras + seno/coseno no perjudican a los árboles
+
+• No hay dispersión real: El problema de One-Hot Encoding en árboles aparece cuando transformas variables con cientos de categorías (como códigos postales o IDs de productos). Añadir 17 columnas binarias sobre 22 totales mantiene una densidad de información altísima.
+• Random Forest las filtra solo: En cada división, Random Forest evalúa un subconjunto aleatorio de variables (max_features). Si una variable binaria (como mes_3) o una continua (doy_sin) no mejora la predicción en ese nodo concreto, el algoritmo simplemente elige otra mejor (como es_fin_de_semana o un retardo del consumo).
+• LightGBM las aprovecha muy rápido: LightGBM construye histogramas de las variables antes de entrenar. Las variables binarias (0/1) ocupan prácticamente cero memoria y se evalúan al instante, mientras que doy_sin y doy_cos le dan cortes continuos muy precisos para detectar cambios progresivos de temperatura a lo largo del año sin necesidad de dividir mes por mes.
+• Limpieza de ingeniería: Mantener un único DataFrame de exógenas garantiza que los tres modelos reciben exactamente las mismas señales, evitando fugas de datos accidentales o desajustes en las fechas de predicción.
+
+La única excepción para separarlos
+
+Solo tendría sentido separar el pipeline si decidieras añadir muchas interacciones complejas específicas para Ridge (por ejemplo, multiplicar cada mes por cada día de la semana, lo que dispararía el número de columnas por encima de 80-100). Mientras tu tabla de calendario ronde las 20-30 columnas, unificar es la decisión más práctica y limpia.
+Si quieres, cuéntame:
+• Si estás incluyendo retardos (lags) o medias móviles del consumo eléctrico en estos modelos
+• Qué horizonte de predicción necesitas cubrir (mañana, próxima semana, próximo mes)
+Así revisamos si el esquema de validación y las variables exógenas encajan bien con tu horizonte temporal.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Como me comentó mi compañero, el problema del One-Hot en árboles empieza con cientos de variables, con tan pocas el impacto no penaliza. Pide horizonte de predicción y si hay retardos para confirmarlo del todo, se le pasa ahora.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+retardos y 7 días
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Con retardos y un horizonte de 7 días en consumo eléctrico diario, mantener el pipeline unificado sigue siendo la mejor opción, pero la forma en que construyes esos retardos y proyectas los 7 días es lo que marcará la diferencia real en precisión entre Ridge, Random Forest y LightGBM.
+Al predecir 7 días hacia adelante usando valores pasados (lags), entran en juego dos factores clave:
+
+1. Qué retardos incluir en un horizonte de 7 días
+
+En consumo eléctrico diario, el comportamiento depende muchísimo del día de la semana anterior. Para predecir t+1 hasta t+7 sin fugas de datos, hay dos estrategias habituales:
+• Estrategia Recursiva (un solo modelo a 1 día vista que se retroalimenta):
+	• Necesitas retardos cortos como lag_1, lag_2, lag_7 (el mismo día de la semana pasada) y lag_14 (dos semanas atrás), además de alguna ventana móvil sobre el pasado (ej. media de los últimos 7 días, desplazada 1 día para no filtrar el dato actual: shift(1).rolling(7).mean()).
+	• Al predecir los 7 días, la predicción del día 1 entra como lag_1 para predecir el día 2, y así sucesivamente.
+	• Nota para Ridge: Asegúrate de escalar los retardos (StandardScaler) junto con las variables continuas (doy_sin, doy_cos) para que la regularización L2 penalice por igual al calendario y al consumo histórico. A Random Forest y LightGBM el escalado no les afecta en absoluto, así que puedes dejar el escalado en el pipeline común o aplicarlo solo a Ridge.
+• Estrategia Directa (lags ≥ 7 o 7 modelos independientes):
+	• Si usas un único modelo directo para los 7 días sin retroalimentarlo, el retardo más reciente disponible para el séptimo día será lag_7, junto con lag_14 y lag_21.
+
+2. Dónde notarás más diferencia entre tus 3 modelos
+
+Con retardos + calendario unificado (OHE de días y meses + seno/coseno):
+• Ridge suele sorprender muy positivamente en consumo eléctrico diario porque la relación entre el consumo de ayer/hace 7 días y el de hoy es fuertemente lineal, y el One-Hot de calendario ajusta muy bien los saltos de nivel.
+• LightGBM y Random Forest brillan más cuando hay interacciones no lineales (por ejemplo, cómo cae el consumo respecto a hace 7 días cuando el día actual es festivo pero hace una semana era laborable), algo donde Ridge sufre un poco si no tiene términos de interacción explícitos.
+
+Resumen práctico para tu código
+
+1. Mantén unificada la matriz de características (calendario OHE + seno/coseno + festivo laborable + retardos).
+2. Aplica StandardScaler solo a las columnas numéricas continuas (los retardos y doy_sin/doy_cos) si quieres que Ridge rinda al máximo; Random Forest y LightGBM funcionarán exactamente igual con los datos escalados.
+3. Valida respetando el orden temporal (con TimeSeriesSplit o una ventana deslizante evaluando bloques completos de 7 días), nunca con validación cruzada aleatoria.
+Si quieres, dime:
+• Si estás usando predicción recursiva (como ForecasterRecursive de skforecast) o directa para esos 7 días
+• Si vas a escalar los retardos dentro del pipeline
+Así te confirmo que el flujo de entrenamiento y predicción no tenga ninguna fuga de datos o pérdida de precisión en Ridge.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con esto se termina de confirmar. Además, recuerda que se debe escalar en Ridge, lo cual ya se valoraba en el código, así que se confirma que el código actual, a falta de codificar el mes, es correcto.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+oye, pero es que ahora me surge la duda. Ahora mismo tengo mi programa así:
+
+festivos_nacionales = pd.to_datetime(list(holidays.country_holidays('ES', years=range(2021, 2025)).keys()))
+
+def variables_calendario(indice):
+    """Variables de calendario de unas fechas (se conocen de antemano para todo el horizonte)."""
+    cal = pd.DataFrame(index=indice)
+    for num, dia in enumerate(['martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'], start=1):
+        cal[f'dia_{dia}'] = (indice.dayofweek == num).astype(int)
+    cal['es_fin_de_semana'] = (indice.dayofweek >= 5).astype(int)
+    cal['es_festivo'] = indice.isin(festivos_nacionales).astype(int)
+    cal['mes'] = indice.month
+    cal['doy_sin'] = np.sin(2 * np.pi * indice.dayofyear / 365.25)
+    cal['doy_cos'] = np.cos(2 * np.pi * indice.dayofyear / 365.25)
+    return cal
+
+exog = variables_calendario(df_completo.index)
+CALENDARIO = list(exog.columns)
+
+# Comprobación: coinciden con las columnas creadas en el preprocesado
+assert (exog['es_festivo'] == df_completo['es_festivo']).all()
+assert (exog['es_fin_de_semana'] == df_completo['es_fin_de_semana']).all()
+assert (exog['mes'] == df_completo['mes']).all()
+
+def exog_entrenamiento(cols):
+    """Variables exógenas del entrenamiento (None si el modelo no usa ninguna)."""
+    return exog.loc[:FIN_ENTRENAMIENTO, cols] if cols else None
+
+print(f'Variables de calendario ({len(CALENDARIO)}): {CALENDARIO}')
+exog.head(8)
+
+
+Sé que he hablado de cambiar a one-hot el mes, eso seguramente sí que tenga que seguir haciéndolo, pero realmente debería hacer que esta función solo actuase en el Ridge? Es que en sí no sé hasta qué punto realizar un one-hot a estas variables afecta a los modelos de árboles que te he dicho y encima lo del seno/coseno lo pierdo, no? Debería de separar los pipelines o dejar esto unificado para los 3?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Esa es una de las dudas más típicas (y con más miga) cuando se comparan modelos
+de distinta naturaleza. Te desgloso punto por punto qué pasa realmente aquí y
+cómo conviene enfocarlo:
+
+1. El gran mito: «Para comparar modelos justamente, el preprocesado tiene que ser idéntico»
+
+Esto es un error conceptual bastante extendido. Comparar modelos de forma justa
+no significa darles la misma matriz numérica exacta, sino darles la misma
+información de partida adaptada a las necesidades matemáticas de cada uno.
+
+Fíjate en el escalado: a nadie se le ocurriría decir "como no escalo en Random
+Forest, no escalo en Ridge para que la comparación sea justa", porque sabes que
+dejar a Ridge sin escalar es condenarlo al fracaso por la penalización L2.
+
+Con las variables categóricas y cíclicas pasa exactamente lo mismo:
+
+  - Ridge necesita que proyectes las variables en un espacio lineal: One-Hot
+    para que los días no tengan orden numérico artificial, y senos/cosenos
+    (Fourier) para que pueda modelar ondas anuales con una combinación lineal.
+  - Los árboles no entienden de distancias euclídeas ni de combinaciones
+    lineales; funcionan haciendo particiones ortogonales (umbrales tipo x <=
+    valor). Darles senos y cosenos a un árbol a veces les complica la vida
+    porque para aislar una estación del año en un círculo trigonométrico tienen
+    que hacer múltiples cortes cruzados en doy_sin y doy_cos, cuando con un
+    simple dayofyear o mes les bastan dos cortes (150 <= dayofyear <= 240).
+
+Por tanto, tener preprocesados específicos por modelo dentro de sus respectivos
+pipelines no invalida la comparativa, al revés: hace que la comparativa sea
+justa porque evalúas el potencial real de cada arquitectura con la misma
+información temporal base.
+
+2. ¿Qué le pasa a Random Forest y LightGBM con tu función actual?
+
+En tu función actual tienes:
+
+  - 6 columnas binarias de días (dia_martes ... dia_domingo).
+  - es_fin_de_semana (binaria).
+  - es_festivo (binaria).
+  - mes (entero del 1 al 12).
+  - doy_sin y doy_cos (continuas entre -1 y 1).
+
+¿Es grave para los árboles?
+
+  - En el día de la semana (One-Hot):
+      - En LightGBM, si le pasas una única columna dia_semana como tipo
+        category, el algoritmo busca internamente agrupaciones óptimas de
+        categorías (por ejemplo, agrupar de golpe {martes, miércoles, jueves} vs
+        el resto). Al desglosarlo en 6 columnas 0/1, le fuerzas a gastar
+        profundidad de árbol para reconstruir esas combinaciones.
+      - En Random Forest, al hacer feature bagging (max_features), el bosque
+        elige al azar un subconjunto de variables en cada nodo. Si tienes 6
+        columnas de días sueltas, aumenta la probabilidad de que elija solo una
+        ("¿es martes o no?") en lugar de evaluar el día de la semana en bloque.
+  - En el seno/coseno:
+      - No los "pierdes" en el sentido de perder información, pero para el árbol
+        son dos variables continuas correlacionadas y circulares que le cuesta
+        más interpretar que una variable entera de progresión temporal.
+  - En el mes como entero:
+      - A los árboles no les molesta que mes sea del 1 al 12, porque pueden
+        cortar mes <= 2 o mes >= 11 para sacar el invierno. Pero a Ridge, si le
+        dejas mes como entero del 1 al 12, asume que diciembre vale 12 veces
+        enero (un desastre lineal).
+
+3. ¿Cómo resolverlo de forma limpia y práctica?
+
+Tienes dos formas de abordarlo según cuánto quieras tocar el código:
+
+Opción A: La teóricamente perfecta (Vía Pipelines específicos)
+
+Creas una base de exógenas "limpia" con la información en bruto:
+
+def variables_calendario_base(indice):
+    cal = pd.DataFrame(index=indice)
+    cal['dia_semana'] = indice.dayofweek          # 0 a 6
+    cal['mes'] = indice.month                      # 1 a 12
+    cal['dia_año'] = indice.dayofyear             # 1 a 365
+    cal['es_fin_de_semana'] = (indice.dayofweek >= 5).astype(int)
+    cal['es_festivo'] = indice.isin(festivos_nacionales).astype(int)
+    return cal
+
+Y luego:
+
+  - En el pipeline de Ridge: Usas un ColumnTransformer que haga One-Hot de
+    dia_semana y mes (o calcule seno/coseno de dia_año) + StandardScaler.
+  - En LightGBM: Le pasas dia_semana y mes convertidos a .astype('category').
+  - En Random Forest: Puedes dejar dia_semana, mes, dia_año tal cual como
+    enteros/numéricos.
+
+Opción B: La práctica (si no quieres rehacer toda la estructura de datos)
+
+Si ya tienes montado el flujo de trabajo y cambiar las columnas te rompe muchas
+comprobaciones o funciones posteriores:
+
+1.  Para Ridge: Ojo con la columna mes que tienes ahora. Como está del 1 al 12,
+    si Ridge la usa sin One-Hot, te meterá ruido lineal. En Ridge conviene que
+    las variables estacionales sean o bien doy_sin/doy_cos (que ya las tienes) o
+    One-Hot de mes, pero nunca el entero 1..12.
+2.  Para los árboles: Con 11 variables en total (las que saca tu función), el
+    impacto negativo de tener 6 columnas 0/1 y el seno/coseno no es crítico. No
+    es lo óptimo a nivel de eficiencia, pero no te va a arruinar el modelo
+    porque la dimensionalidad sigue siendo baja.
+
+En resumen
+
+No sientas que rompes la homogeneidad del experimento por separar preprocesados:
+el punto de partida son las fechas (información idéntica), la representación
+matemática debe ser la que cada algoritmo necesita.
+
+Si puedes encapsular el One-Hot y las variables trigonométricas dentro del
+pipeline específico de Ridge y dejarle a los árboles las variables
+categóricas/ordinales limpias, la arquitectura te quedará impecable y
+metodológicamente irreprochable.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Aunque recomienda la separación, ya que teóricamente es lo que se recomienda, aunque no sea óptimo no afecta críticamente al modelo, por lo que se dejarán unificados. El comentario de que no es óptimo asusta a la hora de determinar el coste computacional, ya que en series temporales es alto.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+si separase los meses en 11 variables, va a tardar mucho más o no cambia mucho
+de tiempo? porque mi idea es dejarlos unificados. Además, sabiendo esto de que
+además los meses se le va a aplicar one-hot, sigue siendo viable dejarlo
+unificado? Te habrás dado cuenta que es para series temporales y uso
+backtesting. Mis datos son así:
+
+Entrenamiento: 2021-01-01 a 2023-06-30 | 911 días (83.2%) | 906 observados
+Test: 2023-07-01 a 2023-12-31 | 184 días (16.8%) | 183 observados
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para ir al grano con tus dos dudas:
+
+1. ¿Va a tardar mucho más en computar?
+
+Rotundamente no. El impacto en tiempo va a ser prácticamente imperceptible.
+
+Fíjate en las dimensiones de tus datos:
+
+  - Tienes ~900 filas de entrenamiento. En Machine Learning tabular, 900 filas
+    es un volumen muy pequeño y ligero.
+  - Pasar de 8 a 19–20 columnas (sumando los 11 meses) no le hace ni cosquillas
+    al cálculo:
+      - Ridge: Invertir una matriz de 20 \times 20 en lugar de 10 \times 10 le
+        cuesta a la CPU microsegundos.
+      - LightGBM: Construye histogramas sobre 900 filas en pocos milisegundos
+        por árbol.
+      - Random Forest: Aunque tengas que reentrenar en cada fold del backtesting
+        (por ejemplo, si haces una ventana que se mueve cada 7 días son apenas
+        unos 26 cortes), el tiempo extra acumulado en todo el proceso será de
+        unos pocos segundos como mucho.
+
+Así que por tiempo de cómputo no te preocupes en absoluto.
+
+2. ¿Sigue siendo viable dejar el dataset unificado para los tres?
+
+Sí, es totalmente viable, y de hecho soluciona el mayor peligro que tenías
+antes: Ridge con la variable mes continua.
+
+Si dejas el dataset unificado con One-Hot en los meses (11 columnas dummy,
+descartando una como referencia):
+
+  - Ridge sale ganando muchísimo: Se libra de asumir que diciembre es
+    linealmente 12 veces enero. Ahora cada mes tendrá su propio coeficiente
+    \beta independiente (capturando si en julio/agosto sube por aire
+    acondicionado o en enero por calefacción).
+  - LightGBM lo asimila sin problemas: Con ~900 filas de entrenamiento, cada mes
+    tiene unos 75 días de histórico. Con el min_child_samples=5 que ya usas,
+    LightGBM puede aislar perfectamente los efectos mensuales sin descartar
+    hojas por falta de datos.
+  - Random Forest: Es al que más atención hay que prestarle, pero no porque
+    falle, sino por cómo elige las variables en cada división (feature bagging):
+      - Si tienes max_features="sqrt" (el valor habitual por defecto), al
+        tener 20 variables elegirá solo \sqrt{20} \approx 4 variables al azar
+        por corte. Si 17 de las 20 variables son dummies de calendario (días +
+        meses), en muchos nodos elegirá solo dummies y dejará fuera los retardos
+        de demanda o la temperatura.
+      - Solución muy fácil: Si ves que RF rinde peor, simplemente asegúrate de
+        fijar un max_features más generoso (por ejemplo 0.5, 0.7 o 1.0 / None),
+        para que siempre tenga acceso a los retardos importantes.
+
+Un detalle importante sobre doy_sin / doy_cos
+
+Si ahora metes las 11 variables dummy de los meses:
+
+  - Los 11 meses ya capturan la estacionalidad anual (la curva mes a mes).
+  - Mantener a la vez mes_1...mes_11 y doy_sin/doy_cos es redundante (le estás
+    diciendo lo mismo dos veces al modelo, una con escalones mensuales y otra
+    con una onda suave).
+  - Recomendación: O dejas las 11 dummies de los meses, o dejas los
+    senos/cosenos continuos. Si vas a meter el One-Hot de los meses para
+    unificarlo todo de forma limpia, puedes prescindir tranquilamente de doy_sin
+    y doy_cos. Así dejas la tabla más limpia y evitas meter variables de más
+    para solo 900 filas.
+
+En resumen: puedes unificarlo con One-Hot para meses y días de la semana con
+total tranquilidad; es viable, estadísticamente coherente y no te va a penalizar
+el tiempo de ejecución en el backtesting.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se confirma que el tiempo no va a aumentar por realizarlo de esta forma a pesar de ser un problema de series temporales con backtesting. Ha encontraod una redundancia entre las variables seno/coseno y los meses, habría que preguntar esto, ya que se agregaron para beneficiar al Ridge y porque se comprobó que no afectan negativamente a los árboles, solo les agregan complejidad.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Eso se ha agregado por el Ridge, que en teoría se beneficia de tener doy_sin y doy_cos, no? No es mejor dejarlo? Ya que en sí dices que no afecta a los modelos con árboles tener estas variables
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para ir al grano con tus dos dudas:
+
+1. ¿Va a tardar mucho más en computar?
+
+Rotundamente no. El impacto en tiempo va a ser prácticamente imperceptible.
+
+Fíjate en las dimensiones de tus datos:
+
+  - Tienes ~900 filas de entrenamiento. En Machine Learning tabular, 900 filas
+    es un volumen muy pequeño y ligero.
+  - Pasar de 8 a 19–20 columnas (sumando los 11 meses) no le hace ni cosquillas
+    al cálculo:
+      - Ridge: Invertir una matriz de 20 \times 20 en lugar de 10 \times 10 le
+        cuesta a la CPU microsegundos.
+      - LightGBM: Construye histogramas sobre 900 filas en pocos milisegundos
+        por árbol.
+      - Random Forest: Aunque tengas que reentrenar en cada fold del backtesting
+        (por ejemplo, si haces una ventana que se mueve cada 7 días son apenas
+        unos 26 cortes), el tiempo extra acumulado en todo el proceso será de
+        unos pocos segundos como mucho.
+
+Así que por tiempo de cómputo no te preocupes en absoluto.
+
+2. ¿Sigue siendo viable dejar el dataset unificado para los tres?
+
+Sí, es totalmente viable, y de hecho soluciona el mayor peligro que tenías
+antes: Ridge con la variable mes continua.
+
+Si dejas el dataset unificado con One-Hot en los meses (11 columnas dummy,
+descartando una como referencia):
+
+  - Ridge sale ganando muchísimo: Se libra de asumir que diciembre es
+    linealmente 12 veces enero. Ahora cada mes tendrá su propio coeficiente
+    \beta independiente (capturando si en julio/agosto sube por aire
+    acondicionado o en enero por calefacción).
+  - LightGBM lo asimila sin problemas: Con ~900 filas de entrenamiento, cada mes
+    tiene unos 75 días de histórico. Con el min_child_samples=5 que ya usas,
+    LightGBM puede aislar perfectamente los efectos mensuales sin descartar
+    hojas por falta de datos.
+  - Random Forest: Es al que más atención hay que prestarle, pero no porque
+    falle, sino por cómo elige las variables en cada división (feature bagging):
+      - Si tienes max_features="sqrt" (el valor habitual por defecto), al
+        tener 20 variables elegirá solo \sqrt{20} \approx 4 variables al azar
+        por corte. Si 17 de las 20 variables son dummies de calendario (días +
+        meses), en muchos nodos elegirá solo dummies y dejará fuera los retardos
+        de demanda o la temperatura.
+      - Solución muy fácil: Si ves que RF rinde peor, simplemente asegúrate de
+        fijar un max_features más generoso (por ejemplo 0.5, 0.7 o 1.0 / None),
+        para que siempre tenga acceso a los retardos importantes.
+
+Un detalle importante sobre doy_sin / doy_cos
+
+Si ahora metes las 11 variables dummy de los meses:
+
+  - Los 11 meses ya capturan la estacionalidad anual (la curva mes a mes).
+  - Mantener a la vez mes_1...mes_11 y doy_sin/doy_cos es redundante (le estás
+    diciendo lo mismo dos veces al modelo, una con escalones mensuales y otra
+    con una onda suave).
+  - Recomendación: O dejas las 11 dummies de los meses, o dejas los
+    senos/cosenos continuos. Si vas a meter el One-Hot de los meses para
+    unificarlo todo de forma limpia, puedes prescindir tranquilamente de doy_sin
+    y doy_cos. Así dejas la tabla más limpia y evitas meter variables de más
+    para solo 900 filas.
+
+En resumen: puedes unificarlo con One-Hot para meses y días de la semana con
+total tranquilidad; es viable, estadísticamente coherente y no te va a penalizar
+el tiempo de ejecución en el backtesting.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Efectivamente comenta que esto agrega redundancia, pero dicho de una forma diferente, uno con escalones y otro con una onda suave. Habría que consultarlo con mi compañero para decidir si descartar las variables del mes o no.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Pues entonces vamos a corregir el problema que tenía que has comentado del mes,
+vamos a hacerle el one-hot, es lo único que hemos decidido que sí hay que
+cambiar en el tratamiento de exógenas unificado, no?
+
+festivos_nacionales = pd.to_datetime(list(holidays.country_holidays('ES',
+years=range(2021, 2025)).keys()))
+
+def variables_calendario(indice): """Variables de calendario de unas fechas (se
+conocen de antemano para todo el horizonte).""" cal = pd.DataFrame(index=indice)
+for num, dia in enumerate(['martes', 'miercoles', 'jueves', 'viernes', 'sabado',
+'domingo'], start=1): cal[f'dia_{dia}'] = (indice.dayofweek == num).astype(int)
+cal['es_fin_de_semana'] = (indice.dayofweek >= 5).astype(int) cal['es_festivo']
+= indice.isin(festivos_nacionales).astype(int) cal['mes'] = indice.month
+cal['doy_sin'] = np.sin(2 * np.pi * indice.dayofyear / 365.25) cal['doy_cos'] =
+np.cos(2 * np.pi * indice.dayofyear / 365.25) return cal
+
+exog = variables_calendario(df_completo.index) CALENDARIO = list(exog.columns)
+
+Comprobación: coinciden con las columnas creadas en el preprocesado
+
+assert (exog['es_festivo'] == df_completo['es_festivo']).all() assert
+(exog['es_fin_de_semana'] == df_completo['es_fin_de_semana']).all() assert
+(exog['mes'] == df_completo['mes']).all()
+
+def exog_entrenamiento(cols): """Variables exógenas del entrenamiento (None si
+el modelo no usa ninguna).""" return exog.loc[:FIN_ENTRENAMIENTO, cols] if cols
+else None
+
+print(f'Variables de calendario ({len(CALENDARIO)}): {CALENDARIO}') exog.head(8)
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Exacto. Mantener el One-Hot en los meses es el único cambio necesario para que
+la tabla unificada no le meta el gol lineal a Ridge y sirva perfectamente para
+los tres modelos.
+
+Para ser consistentes con cómo hiciste los días de la semana (donde dejaste el
+lunes fuera como categoría base de referencia), hacemos lo mismo con los meses
+dejando enero como mes de referencia y creando 11 columnas (mes_febrero a
+mes_diciembre).
+
+Aquí tienes el bloque adaptado. Ojo con el detalle del assert, que te lo he
+ajustado porque al no existir ya la columna 'mes' como tal, te habría dado un
+KeyError:
+
+festivos_nacionales = pd.to_datetime(list(holidays.country_holidays('ES', years=range(2021, 2025)).keys()))
+
+def variables_calendario(indice):
+    """Variables de calendario de unas fechas (se conocen de antemano para todo el horizonte)."""
+    cal = pd.DataFrame(index=indice)
+    
+    # 1. Días de la semana (lunes queda como categoría base)
+    for num, dia in enumerate(['martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'], start=1):
+        cal[f'dia_{dia}'] = (indice.dayofweek == num).astype(int)
+        
+    cal['es_fin_de_semana'] = (indice.dayofweek >= 5).astype(int)
+    cal['es_festivo'] = indice.isin(festivos_nacionales).astype(int)
+    
+    # 2. Meses con One-Hot (enero queda como mes base de referencia)
+    meses_nombres = [
+        'febrero', 'marzo', 'abril', 'mayo', 'junio', 
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+    ]
+    for num, mes in enumerate(meses_nombres, start=2):
+        cal[f'mes_{mes}'] = (indice.month == num).astype(int)
+        
+    # 3. Componentes continuas de estacionalidad anual
+    cal['doy_sin'] = np.sin(2 * np.pi * indice.dayofyear / 365.25)
+    cal['doy_cos'] = np.cos(2 * np.pi * indice.dayofyear / 365.25)
+    
+    return cal
+
+exog = variables_calendario(df_completo.index)
+CALENDARIO = list(exog.columns)
+
+# Comprobaciones
+assert (exog['es_festivo'] == df_completo['es_festivo']).all()
+assert (exog['es_fin_de_semana'] == df_completo['es_fin_de_semana']).all()
+# Si df_completo aún tiene la columna 'mes' original como entero,
+# podemos comprobar que la reconstrucción del one-hot coincide con enero:
+assert ((exog[[c for c in exog.columns if c.startswith('mes_')]].sum(axis=1) == 0) == (df_completo['mes'] == 1)).all()
+
+def exog_entrenamiento(cols):
+    """Variables exógenas del entrenamiento (None si el modelo no usa ninguna)."""
+    return exog.loc[:FIN_ENTRENAMIENTO, cols] if cols else None
+
+print(f'Variables de calendario ({len(CALENDARIO)}): {CALENDARIO}')
+exog.head(8)
+
+Qué conseguimos con esto:
+
+1.  Ridge no se confunde: Cada mes tiene su propio impacto independiente y enero
+    actúa de punto cero.
+2.  Coherencia estilística: Sigues exactamente el mismo patrón que con los días
+    de la semana (dia_martes... y mes_febrero...).
+3.  Todo en una sola tabla: No necesitas ramas ni pipelines separados para las
+    variables de entrada de los tres modelos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se corrige el problema de la variable exógena de calendario del mes. La IA lo hace correctamente, simulando el drop=first.  Sin embargo, el código no aprovecha la transformación que se realizó en el preprocesado, se podrían omitir pasos con esto.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Creo que estamos haciendo cosas innecesarias. Yo en mi documento de
+preprocesamiento hice:
+
+Variables de calendario: día de la semana, fin de semana, mes y festivo nacional (se conocen de antemano)
+
+festivos_espana = holidays.country_holidays('ES', years=[2021, 2022, 2023])
+festivos_espana = pd.to_datetime(list(festivos_espana.keys()))
+
+df_final['dia_semana'] = df_final.index.dayofweek df_final['es_fin_de_semana'] =
+df_final.index.dayofweek.isin([5, 6]).astype(int) df_final['mes'] =
+df_final.index.month df_final['es_festivo'] =
+df_final.index.isin(festivos_espana).astype(int)
+
+Comprobaciones de coherencia
+
+assert df_final['dia_semana'].between(0, 6).all(), "Error en dia_semana" assert
+df_final['mes'].between(1, 12).all(), "Error en mes" coherencia_finde =
+(df_final['es_fin_de_semana'] == 1) == (df_final['dia_semana'].isin([5, 6]))
+assert coherencia_finde.all(), "Discrepancia entre es_fin_de_semana y
+dia_semana" total_festivos = df_final['es_festivo'].sum() print(f"Total de días
+festivos detectados: {total_festivos}")
+
+Verificación manual de fechas concretas
+
+''' 2021-01-01 (Viernes): dia_semana: 4, es_fin_de_semana: 0, mes: 1,
+es_festivo: 1 (Año Nuevo). 2021-01-06 (Miércoles): dia_semana: 2,
+es_fin_de_semana: 0, mes: 1, es_festivo: 1 (Reyes). 2021-01-09 (Sábado):
+dia_semana: 5, es_fin_de_semana: 1, mes: 1, es_festivo: 0. 2021-01-10 (Domingo):
+dia_semana: 6, es_fin_de_semana: 1, mes: 1, es_festivo: 0. 2021-04-02 (Viernes):
+dia_semana: 4, es_fin_de_semana: 0, mes: 4, es_festivo: 1 (Viernes Santo).
+2021-05-01 (Sábado): dia_semana: 5, es_fin_de_semana: 1, mes: 5, es_festivo: 1
+(Día del Trabajo). 2021-07-14 (Miércoles): dia_semana: 2, es_fin_de_semana: 0,
+mes: 7, es_festivo: 0 (Día laborable común). 2021-12-25 (Sábado): dia_semana: 5,
+es_fin_de_semana: 1, mes: 12, es_festivo: 1 (Navidad). 2022-03-20 (Domingo):
+dia_semana: 6, es_fin_de_semana: 1, mes: 3, es_festivo: 0 (Fin de semana común).
+2022-08-15 (Lunes): dia_semana: 0, es_fin_de_semana: 0, mes: 8, es_festivo: 1
+(Asunción de la Virgen). 2022-10-12 (Miércoles): dia_semana: 2,
+es_fin_de_semana: 0, mes: 10, es_festivo: 1 (Fiesta Nacional). 2023-09-22
+(Viernes): dia_semana: 4, es_fin_de_semana: 0, mes: 9, es_festivo: 0 (Día
+laborable común). 2023-11-01 (Miércoles): dia_semana: 2, es_fin_de_semana: 0,
+mes: 11, es_festivo: 1 (Todos los Santos). 2023-12-06 (Miércoles):
+dia_semana: 2, es_fin_de_semana: 0, mes: 12, es_festivo: 1 (Día de la
+Constitución). ''' fechas_control = ['2021-01-01', '2021-01-06', '2021-01-09',
+'2021-01-10', '2021-04-02', '2021-05-01', '2021-07-14', '2021-12-25',
+'2022-03-20', '2022-08-15', '2022-10-12', '2023-09-22', '2023-11-01',
+'2023-12-06'] columnas_check = ['dia_semana', 'es_fin_de_semana', 'mes',
+'es_festivo'] print(df_final.loc[fechas_control, columnas_check])
+
+Y guardo en:
+
+df_train = df_final.loc[:FIN_ENTRENAMIENTO] df_test =
+df_final.loc[pd.Timestamp(FIN_ENTRENAMIENTO) + pd.Timedelta(days=1):]
+
+print(f"Entrenamiento: {df_train.index.min().date()} a
+{df_train.index.max().date()} | {len(df_train)} días ({(len(df_train) /
+len(df_final)) * 100:.1f}%) | {df_train.index.isin(dias_observados).sum()}
+observados") print(f"Test: {df_test.index.min().date()} a
+{df_test.index.max().date()} | {len(df_test)} días ({(len(df_test) /
+len(df_final)) * 100:.1f}%) | {df_test.index.isin(dias_observados).sum()}
+observados")
+
+Guardar los datasets preprocesados en archivos CSV (para usarlos en 03_modelado)
+
+df_train.to_csv("../data/processed/train.csv", index=True)
+df_test.to_csv("../data/processed/test.csv", index=True)
+df_final.to_csv("../data/processed/serie_completa.csv", index=True)
+pd.Series(dias_observados,
+name='fecha').to_csv("../data/processed/dias_observados.csv", index=False)
+df_horario_orig.to_csv("../data/processed/horario_original_arreglado.csv",
+index=False)
+df_generacion_orig.to_csv("../data/processed/generacion_original_arreglado.csv",
+index=False)
+
+Y cargo en este archivo como:
+
+DATA_PATH_TRAIN = Path("../data/processed/train.csv") DATA_PATH_TEST =
+Path("../data/processed/test.csv") DATA_PATH_SERIE =
+Path("../data/processed/serie_completa.csv") DATA_PATH_OBSERVADOS =
+Path("../data/processed/dias_observados.csv")
+
+Alternativas si se ejecuta desde la raíz del proyecto
+
+if not DATA_PATH_TRAIN.exists(): DATA_PATH_TRAIN =
+Path("data/processed/train.csv") if not DATA_PATH_TEST.exists(): DATA_PATH_TEST
+= Path("data/processed/test.csv") if not DATA_PATH_SERIE.exists():
+DATA_PATH_SERIE = Path("data/processed/serie_completa.csv") if not
+DATA_PATH_OBSERVADOS.exists(): DATA_PATH_OBSERVADOS =
+Path("data/processed/dias_observados.csv")
+
+df_train = pd.read_csv(DATA_PATH_TRAIN, parse_dates=['fecha'],
+index_col='fecha').asfreq('D') df_test = pd.read_csv(DATA_PATH_TEST,
+parse_dates=['fecha'], index_col='fecha').asfreq('D') df_completo =
+pd.read_csv(DATA_PATH_SERIE, parse_dates=['fecha'],
+index_col='fecha').asfreq('D') dias_observados =
+pd.read_csv(DATA_PATH_OBSERVADOS, parse_dates=['fecha'])['fecha']
+
+No se está haciendo cosas innecesarias en esa función? Se podría aprovechar esto
+para realizarlo, no? Siento que estoy creando otra vez las mismas variables,
+creo
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes toda la razón del mundo. Estás viendo exactamente la redundancia: estás
+recalculando festivos con la librería holidays, recalculando fines de semana y
+luego haciendo assert para comprobar que lo que acabas de calcular coincide con
+lo que ya habías calculado y guardado en el CSV.
+
+Es reinventar la rueda dentro del mismo proyecto.
+
+Si en tu archivo de preprocesado ya hiciste ese trabajo fino, validaste las
+fechas a mano y lo guardaste en serie_completa.csv (df_completo), ese debe ser
+tu punto de partida. En este archivo de modelado no tendrías que volver a
+importar holidays ni volver a definir reglas que ya están en disco.
+
+¿Qué es lo único que falta en df_completo?
+
+Tu df_completo ya tiene:
+
+  - dia_semana (0 a 6)
+  - es_fin_de_semana (0 / 1)
+  - es_festivo (0 / 1)
+  - mes (1 a 12)
+
+Lo único que no tenías en df_completo para el modelado eran:
+
+1.  El One-Hot del día de la semana (o del mes, si se hace).
+2.  Los términos doy_sin y doy_cos.
+
+Cómo simplificarlo radicalmente
+
+En vez de esa función enorme que recalcula festivos de cero, puedes construir tu
+matriz exog directamente a partir de las columnas que ya cargaste en df_completo:
+
+
+# ## Variables exógenas de calendario y transformaciones
+# 
+# En el preprocesado construimos las variables básicas de calendario (`dia_semana`, `es_fin_de_semana`, `mes`, `es_festivo`).
+# Para que todos los modelos (especialmente los lineales como Ridge) puedan capturar adecuadamente los patrones temporales sin asumir relaciones lineales espurias, aplicamos tres transformaciones:
+# 
+# 1. **Codificación One-Hot del día de la semana**: 6 variables binarias (`dia_martes` a `dia_domingo`, dejando el lunes como referencia). Con un único valor de 0 a 6, un modelo lineal asumiría que el domingo es "seis veces" el lunes, lo cual es falso.
+# 2. **Codificación One-Hot del mes**: 11 variables binarias (`mes_2` a `mes_12`, dejando enero como referencia). Esto permite que el modelo aprenda la estacionalidad bimodal (picos de demanda en invierno y verano frente a primavera/otoño) sin asumir que los meses evolucionan de forma monotónica del 1 al 12.
+# 3. **Codificación cíclica del día del año (seno y coseno)**: dos variables, $\sin(2\pi d / 365{,}25)$ y $\cos(2\pi d / 365{,}25)$, que sitúan el día del año en un círculo continuo, conectando el 31 de diciembre con el 1 de enero de forma suave.
+# 4. **Conservamos `es_fin_de_semana` y `es_festivo`**: que ya venían limpias del preprocesado.
+
+def construir_exogenas(df):
+    """Genera la matriz completa de variables exógenas a partir del índice temporal y las columnas del preprocesado."""
+    indice = df.index
+    cal = pd.DataFrame(index=indice)
+    
+    # 1. One-Hot del día de la semana (martes a domingo, lunes=referencia)
+    for num, dia in enumerate(['martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'], start=1):
+        cal[f'dia_{dia}'] = (indice.dayofweek == num).astype(int)
+        
+    # 2. One-Hot del mes (febrero a diciembre, enero=referencia)
+    for m in range(2, 13):
+        cal[f'mes_{m}'] = (indice.month == m).astype(int)
+        
+    # 3. Seno y coseno del día del año (estacionalidad anual continua)
+    cal['doy_sin'] = np.sin(2 * np.pi * indice.dayofyear / 365.25)
+    cal['doy_cos'] = np.cos(2 * np.pi * indice.dayofyear / 365.25)
+    
+    # 4. Variables directas del preprocesado (sin recalcular nada)
+    cal['es_fin_de_semana'] = df['es_fin_de_semana'].values
+    cal['es_festivo'] = df['es_festivo'].values
+    
+    return cal
+
+# Construimos la matriz exógena para toda la serie y separamos Train
+exog_completo = construir_exogenas(df_completo)
+CALENDARIO = list(exog_completo.columns)
+
+def exog_entrenamiento(cols):
+    """Variables exógenas del entrenamiento (None si el modelo no usa ninguna)."""
+    return exog_completo.loc[:FIN_ENTRENAMIENTO, cols] if cols else None
+
+print(f"Total de variables exógenas construidas ({len(CALENDARIO)}):")
+print(CALENDARIO)
+exog_completo.head(3)
+
+¿Por qué esto es mucho mejor?
+
+1.  Cero redundancia: Te olvidas de volver a llamar a holidays.country_holidays,
+    de bucles manuales y de comprobar si un día es sábado o domingo otra vez.
+2.  Consistencia total: La fuente de la verdad es únicamente df_completo (el
+    archivo que ya validaste con asserts y fechas de control).
+3.  Código limpio y legible: Se ve claramente qué estás aprovechando del
+    preprocesado y qué transformaciones matemáticas nuevas estás añadiendo para
+    los modelos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Lo corrige perfectamente, pero prefiero astype(int) en vez de values como tenía mi compañero, que es más seguro.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Como de sencillo es hacer abajo una seccion de hiperparametros? Lo digo en plan de ejecucion, porque es lo que más tarda y tendría que ejecutarse por su cuenta. Creo que en sí el programa no depende de otros entrenamientos para funcionar, pero no sé cómo de cómodo está hecho para ir yo dandole a unas celdas si y otras no para funcionar los hiperparametros, si está en orden o no. Si te das cuenta, lo que llevamos de conversación ha sido todo pensado en celdas.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Hacer una sección de ajuste de hiperparámetros justo debajo es muy sencillo y
+natural con la estructura que ya tienes, pero con un par de matices importantes
+sobre los tiempos de ejecución y las dependencias que conviene tener claros para
+que no te dé dolores de cabeza:
+
+1. ¿De qué depende para ejecutarse?
+
+Tu código actual está bien modularizado. Para poder ejecutar la sección de
+hiperparámetros de forma aislada, el entorno solo necesita haber ejecutado
+previamente:
+
+1.  La celda de Carga de datos (para tener df_train, y_train, dias_observados).
+2.  La función variables_calendario() y exog_entrenamiento().
+3.  La función PipelineCopiable y el diccionario MODELOS (o las definiciones de
+    los estimadores).
+4.  El objeto cv_expansiva.
+
+No depende de haber ejecutado los bloques anteriores de Comparación por bloques,
+Selección automática ni el gráfico de Error por paso. Si reinicias el kernel o
+abres el notebook otro día, te basta con correr las primeras celdas de
+preparación y saltar directamente a la celda del modelo que quieras optimizar.
+
+2. El peligro del tiempo de ejecución (¡Ojo con esto!)
+
+Tu esquema de validación actual usa:
+
+  - TimeSeriesFold con 546 días de validación.
+  - Al avanzar de 7 en 7 (fold_stride=None), son 78 folds (particiones).
+  - Tienes puesto refit=True.
+
+Si haces una búsqueda en rejilla (GridSearch) de, por ejemplo, 12 combinaciones
+de hiperparámetros:
+
+  - Cada combinación entrena 78 veces.
+  - Para 12 combinaciones = 936 entrenamientos.
+  - En Ridge: tarda menos de 1 minuto (es instantáneo).
+  - En LightGBM: puede tardar entre 2 y 4 minutos.
+  - En Random Forest: te tardará 30–45 minutos o más (78 folds \times 100
+    árboles \times 12 combinaciones son casi 100.000 árboles).
+
+3. Cómo estructurarlo para que sea comodísimo (celda por modelo)
+
+Para que puedas ir ejecutando celda por celda a tu ritmo (e incluso guardar los
+mejores resultados sin tener que reejecutar todo si paras), lo ideal es:
+
+1.  Separar cada modelo en su propia celda.
+2.  Usar grid_search_forecaster de skforecast.
+3.  Ajustar los retardos (lags_grid) y 2 o 3 hiperparámetros clave.
+
+Aquí tienes exactamente cómo plantear la sección para que sea independiente y
+cómoda:
+
+
+# # Ajuste de Hiperparámetros
+# Se optimiza cada modelo por separado con su estrategia ganadora:
+# - Ridge: ForecasterDirect (lags y alpha)
+# - Random Forest: ForecasterRecursive (lags, max_depth, min_samples_leaf)
+# - LightGBM: ForecasterRecursive (lags, n_estimators, learning_rate, max_depth)
+
+
+from skforecast.model_selection import grid_search_forecaster
+
+# Diccionario para ir guardando los mejores forecasters optimizados
+forecasters_optimizados = {}
+mejores_params = {}
+
+Celda para Ridge (tarda ~15-30 segundos)
+
+
+forecaster_ridge = ForecasterDirect(
+    regressor = crear_pipeline(StandardScaler(), Ridge()),
+    steps     = STEPS,
+    lags      = 14
+)
+
+param_grid_ridge = {
+    'ridge__alpha': [0.01, 0.1, 1.0, 10.0, 100.0]
+}
+lags_grid_ridge = [7, 14, 21]
+
+resultados_ridge = grid_search_forecaster(
+    forecaster         = forecaster_ridge,
+    y                  = y_train,
+    exog               = exog_entrenamiento(CALENDARIO),
+    param_grid         = param_grid_ridge,
+    lags_grid          = lags_grid_ridge,
+    cv                 = cv_expansiva,
+    metric             = 'mean_absolute_error',
+    refit              = True,
+    n_jobs             = -1,
+    verbose            = False,
+    show_progress      = True
+)
+
+print("Mejores parámetros Ridge:")
+display(resultados_ridge.head(3))
+
+Celda para LightGBM (tarda ~2-3 minutos)
+
+
+forecaster_lgbm = ForecasterRecursive(
+    regressor = LGBMRegressor(min_child_samples=5, importance_type='gain', random_state=123, verbose=-1, n_jobs=1),
+    lags      = 14
+)
+
+param_grid_lgbm = {
+    'n_estimators': [50, 100, 150],
+    'max_depth': [3, 5, 7],
+    'learning_rate': [0.03, 0.05, 0.1]
+}
+lags_grid_lgbm = [7, 14]
+
+resultados_lgbm = grid_search_forecaster(
+    forecaster         = forecaster_lgbm,
+    y                  = y_train,
+    exog               = exog_entrenamiento(CALENDARIO),
+    param_grid         = param_grid_lgbm,
+    lags_grid          = lags_grid_lgbm,
+    cv                 = cv_expansiva,
+    metric             = 'mean_absolute_error',
+    refit              = True,
+    n_jobs             = 'auto',
+    verbose            = False,
+    show_progress      = True
+)
+
+print("Mejores parámetros LightGBM:")
+display(resultados_lgbm.head(3))
+
+Celda para Random Forest (tarda ~10-15 minutos si la acotas)
+
+
+forecaster_rf = ForecasterRecursive(
+    regressor = RandomForestRegressor(random_state=123, n_jobs=-1),
+    lags      = 14
+)
+
+# Rejilla contenida para no disparar el tiempo
+param_grid_rf = {
+    'n_estimators': [100],               # 100 suele bastar para ver rendimiento
+    'max_depth': [6, 10, None],
+    'min_samples_leaf': [2, 5]
+}
+lags_grid_rf = [7, 14]
+
+resultados_rf = grid_search_forecaster(
+    forecaster         = forecaster_rf,
+    y                  = y_train,
+    exog               = exog_entrenamiento(CALENDARIO),
+    param_grid         = param_grid_rf,
+    lags_grid          = lags_grid_rf,
+    cv                 = cv_expansiva,
+    metric             = 'mean_absolute_error',
+    refit              = True,
+    n_jobs             = 1,              # Deja n_jobs=-1 dentro del RandomForest
+    verbose            = False,
+    show_progress      = True
+)
+
+print("Mejores parámetros Random Forest:")
+display(resultados_rf.head(3))
+
+Resumen de ventajas de hacerlo así:
+
+1.  Total independencia: Puedes ejecutar Ridge hoy, cerrar el ordenador, abrir
+    mañana, ejecutar solo LightGBM y no se rompe nada.
+2.  show_progress=True: Te muestra la barra de progreso de tqdm en directo, con
+    lo que sabes exactamente cuánto le queda y evitas la incertidumbre de si se
+    ha colgado.
+3.  No repites la estrategia mala: Ya descartaste en la sección anterior las
+    estrategias perdedoras (la recursiva de Ridge y las directas de los
+    árboles), por lo que solo buscas hiperparámetros sobre la configuración
+    óptima de cada uno, ahorrando el 50% del tiempo de cómputo.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Es falso, aunque tampoco tenía el suficiente contexto la conversación para poderlo haber deducido fácilmente. He tenido que hacer un cambio para separar la creación del pipeline de una ejecución de 3 modelos, pero la consulta ha servido para obtener una estructura para la búsqueda de hiperparámetros y para saber las celdas a ejecutar par no tener que ejecutar todo el programa (Los hiperparámetros son provisionales, habrá que discutir qué rango deberíamos considerar en cada búsqueda). El refit sobra, ya lo tiene el cv.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
 \end{Verbatim}
 \end{iaprompt}
@@ -5392,6 +6717,7 @@ Se pide registrar los prompts de la sesión con el formato del documento de uso 
 \begin{iaanalisis}
 
 \end{iaanalisis}
+
 
 
 
