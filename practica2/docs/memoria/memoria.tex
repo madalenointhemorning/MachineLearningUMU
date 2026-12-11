@@ -179,7 +179,130 @@ Del EDA se extraen las siguientes decisiones para las siguientes fases:
     \item Por la fuerza de la estacionalidad semanal, la referencia que deben superar los modelos es el modelo ingenuo estacional, que predice cada día con el valor del mismo día de la semana anterior. Al tratarse de una serie con tendencia, la validación debe respetar el orden temporal mediante \textit{backtesting}.
 \end{enumerate}
 
-% TODO: Preprocesado, selección de variables, modelado, evaluación y conclusiones.
+\section{Preprocesado}
+
+El preprocesado aplica las decisiones del EDA y deja preparados los conjuntos de entrenamiento y de test. Se sigue el procedimiento de los cuadernos de la asignatura: primero se registran los días con medida real, después se hace la partición y, por último, se imputa cada parte por separado y solo con información pasada, para que el test no influya en ninguna decisión tomada con los datos.
+
+\subsection{Días observados y partición}
+
+Antes de imputar se guardan los días con la demanda medida en todas sus horas: son 1089 de los 1095, ya que faltan los seis días con el hueco de 17 horas (22-05-2021, 07-11-2021, 27-07-2022, 13-12-2022, 18-04-2023 y 05-11-2023). Un día imputado no tiene un valor real con el que comparar la predicción, por lo que las medidas de error se calculan solo con los días observados. Aun así, esos días se imputan, porque el modelo los necesita como retardos para predecir los siguientes y \textit{skforecast} no admite valores faltantes en la serie.
+
+La partición es cronológica. El entrenamiento va del 1 de enero de 2021 al 30 de junio de 2023 (911 días, dos años y medio en los que cada estación aparece al menos dos veces) y el test, del 1 de julio al 31 de diciembre de 2023 (184 días), que incluye el pico de demanda del verano y la Navidad. Con un horizonte de 7 días, el test permite evaluar el modelo desde muchos orígenes de predicción distintos. No se reserva un conjunto de validación aparte, porque la selección de variables y de hiperparámetros se hace con validación cruzada (\textit{backtesting}) sobre el entrenamiento. El entrenamiento tiene cinco de los días imputados y el test, uno.
+
+\subsection{Imputación de la demanda}
+
+La imputación se hace con los datos horarios y antes de agregar a diario. Así se aprovechan las 7 horas nocturnas que sí tienen medida en cada día con hueco y se evita que la media diaria, calculada solo con esas horas, quede muy por debajo de su valor real. Cada hora que falta se rellena con la primera opción disponible:
+
+\begin{enumerate}
+    \item La \textbf{previsión de REE} (\textit{demanda\_prevista}) de esa hora. REE la publica antes del día al que se refiere, de modo que es información que ya existía, y en el EDA se vio que sigue casi exactamente a la demanda real. Cubre cinco de los seis días: cuatro del entrenamiento (68 horas) y el del test (17 horas).
+    \item Si no hay previsión, la \textbf{misma hora del mismo día de la semana anterior}, que conserva la hora y el día de la semana. Solo hace falta el 22-05-2021 (17 horas).
+    \item Si tampoco hubiera ese valor, se seguiría retrocediendo de semana en semana (14, 21\dots{} días antes). En estos datos no llega a ser necesario, pero garantiza que siempre se imputa con información pasada.
+\end{enumerate}
+
+Para retroceder semanas se usa la hora local, de forma que se mantiene la hora del reloj aunque haya un cambio de hora entre medias. En el test, la semana anterior podría caer en el entrenamiento, que también es pasado.
+
+\subsection{Selección de columnas, agregación diaria y unión}
+
+Tras imputar se eliminan las columnas que el EDA descartó: \textit{demanda\_prevista} y \textit{demanda\_programada}, porque desde el día $t$ no se conocen sus valores de $t+2$ a $t+7$ (fuga de información); \textit{pvpc}, por su hueco estructural de cinco meses y su alta correlación con \textit{precio\_spot}; \textit{gen\_fuel\_gas}, por estar vacía, y \textit{gen\_generación\_total}, por ser la suma de las demás tecnologías.
+
+Los datos horarios se agregan con la \textbf{media diaria}, tanto la demanda (para que los días del cambio de hora no aparezcan un 4,2\,\% por encima o por debajo, como se explicó en el EDA) como el precio, ya que sumar precios horarios no tiene sentido. La generación ya es diaria y se une por fecha, lo que da una base de datos de 1095 días consecutivos, sin huecos, con la demanda, el precio y las 15 tecnologías de generación.
+
+\subsection{Variables de calendario}
+
+Por último, se añaden las variables de calendario que el EDA señaló como relevantes y que se conocen de antemano para todo el horizonte: el día de la semana, un indicador de fin de semana, el mes y un indicador de festivo nacional, obtenido con la librería \textit{holidays} (26 festivos entre 2021 y 2023). En el preprocesado se guardan en su forma más simple; la forma en que entran en los modelos (variables binarias para el día de la semana y senos y cosenos del día del año para la estacionalidad anual) forma parte de la selección de variables, porque se decide comparándolas con validación.
+
+Se guardan el entrenamiento, el test, la serie completa imputada (el \textit{backtesting} sobre el test necesita los retardos del final del entrenamiento) y la lista de días observados.
+
+\section{Selección de variables}
+
+\subsection{Variables candidatas según el horizonte}
+
+Al predecir desde el día $t$ los días $t+1,\dots,t+7$ solo se puede usar lo que se conoce en $t$. Una variable cuyo valor futuro se conoce, como el calendario, puede entrar como \textbf{exógena} con su valor en cada día del horizonte. Una variable cuyo futuro no se conoce solo puede entrar a través de sus \textbf{retardos}, es decir, de sus valores hasta $t$, que es lo que hace el predictor multivariante \textit{ForecasterDirectMultiVariate} de \textit{skforecast}. La Tabla~\ref{tab:candidatas} resume cómo podría entrar cada variable.
+
+\begin{table}[H]
+\centering
+\caption{Variables candidatas y forma en que pueden entrar en el modelo}
+\label{tab:candidatas}
+\begin{tabularx}{\textwidth}{lccX}
+\toprule
+Variable & ¿Conocida en $t+1\dots t+7$? & Cómo puede entrar & Decisión \\
+\midrule
+\textit{demanda\_real} & No (es la objetivo) & Retardos & Entra: los retardos 1 a 7 son imprescindibles (ACF y PACF) \\
+Calendario & Sí & Exógenas & Candidatas: estacionalidad semanal y anual y festivos \\
+\textit{precio\_spot} & No & Retardos & Candidata: relación débil con la demanda \\
+\textit{gen\_*} (15 tecnologías) & No & Retardos & Candidatas: dependen más del viento, el sol y el agua \\
+Previsiones de REE & No para $t+2\dots t+7$ & --- & Eliminadas (fuga de información) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las comparaciones de este apartado se hacen con el mismo esquema de validación que el resto del trabajo: \textit{backtesting} sobre el entrenamiento con ventana expansiva, un primer ajuste con 365 días y 78 semanas de validación, reentrenando en cada una, y el MAE calculado solo con los días observados. Para que el resultado no dependa de un único algoritmo, cada comparación se repite con los tres modelos que se usan después (Ridge, random forest y LightGBM), con sus hiperparámetros por defecto, la estrategia directa y 7 retardos de la demanda.
+
+\subsection{Transformación de la serie}
+
+Como se vio en el EDA, no se aplica ninguna transformación de potencia. Para la diferenciación, el EDA indicaba que la diferencia de orden 1 no elimina el ciclo semanal y \textit{skforecast} no admite la de orden 7, así que se comprobó con validación si \texttt{differentiation=1} mejora a la serie sin diferenciar. En los tres modelos, sin diferenciar el MAE es menor (954, 1004 y 1019 MW frente a 1127, 1057 y 1065 MW), aunque la diferenciación reduce el sesgo. Como las variables de calendario y los retardos semanales ya recogen la estacionalidad, la serie se usa sin diferenciar.
+
+\subsection{Comparación por bloques de variables}
+
+Siguiendo el cuaderno III de la asignatura, en el que se compara un modelo univariante con uno multivariante, se comparan modelos que solo se diferencian en las variables que usan, de forma que la diferencia de error es lo que aporta cada bloque:
+
+\begin{itemize}
+    \item \textbf{Solo demanda}: 7 retardos de \textit{demanda\_real}.
+    \item \textbf{+ calendario}: además, las variables de calendario como exógenas.
+    \item \textbf{+ precio y generación}: además, el último valor (un retardo) del precio y de cada tecnología. Con un solo retardo se limita el número de columnas, que con 7 retardos serían 112 para un primer ajuste de 365 días.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{MAE de validación (MW) de cada bloque de variables}
+\label{tab:bloques}
+\begin{tabular}{lccc}
+\toprule
+Variables & Ridge & Random forest & LightGBM \\
+\midrule
+Solo demanda & 1274,7 & 1274,1 & 1326,2 \\
++ calendario & \textbf{953,8} & \textbf{1003,6} & \textbf{1019,0} \\
++ calendario + precio y generación & 1054,7 & 1096,0 & 1091,8 \\
+\midrule
+Naïve estacional (referencia) & 1331,3 & 1331,3 & 1331,3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Según la Tabla~\ref{tab:bloques}, el calendario es lo que más reduce el error en los tres modelos, entre un 21 y un 25\,\%: los retardos indican lo que ha pasado, pero no si el día que se predice es festivo o fin de semana. En cambio, el último valor del precio y de la generación empeora los tres modelos (entre 73 y 101 MW más): son 16 columnas que dependen más de la meteorología y del mercado que de la demanda, y el modelo acaba ajustando ruido. Por tanto, los modelos usan los retardos de la demanda y las variables de calendario, y se descartan el precio y la generación.
+
+\subsection{Representación del calendario}
+
+El día de la semana y el mes son categorías sin orden lineal: la demanda no crece de lunes a domingo ni de enero a diciembre. Por eso no se usan como números enteros, que en Ridge supondrían un efecto lineal y en los árboles harían cortes que dependen del número asignado, sino como \textbf{variables binarias}: 6 para el día de la semana (con el lunes como referencia), junto con los indicadores de fin de semana y de festivo. Se usa la misma representación en los tres modelos para que la comparación entre ellos no dependa de darles información distinta.
+
+Para la estacionalidad anual hay dos alternativas. La primera es el mes en 11 variables binarias. La segunda son pares de seno y coseno del día del año $d$, $\sin(2\pi k d/365{,}25)$ y $\cos(2\pi k d/365{,}25)$, que sitúan cada día en un círculo, de modo que el 31 de diciembre queda junto al 1 de enero. Con $k=1$ la curva anual solo puede tener un máximo y un mínimo, pero la demanda tiene dos máximos (invierno y verano); el segundo par ($k=2$, periodo de medio año) permite esa forma y el tercero ($k=3$), cambios más rápidos. Se compararon cinco representaciones con el mismo planteamiento que la fila «+ calendario» (Tabla~\ref{tab:calendario}).
+
+\begin{table}[H]
+\centering
+\caption{MAE de validación (MW) según la representación de la estacionalidad anual. Todas incluyen el día de la semana, el fin de semana y el festivo}
+\label{tab:calendario}
+\begin{tabular}{lccccc}
+\toprule
+Representación & Columnas & Ridge & Random forest & LightGBM & Media \\
+\midrule
+1 armónico & 10 & 1059,5 & 1005,6 & 994,5 & 1019,9 \\
+Mes & 19 & 959,2 & 1034,4 & 1041,7 & 1011,7 \\
+Mes + 1 armónico & 21 & 953,8 & 1003,6 & 1019,0 & 992,1 \\
+\textbf{2 armónicos} & \textbf{12} & \textbf{952,6} & \textbf{987,2} & \textbf{1010,3} & \textbf{983,4} \\
+3 armónicos & 14 & 962,5 & 1001,0 & 1003,4 & 988,9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada tipo de modelo aprovecha una parte distinta. Ridge necesita poder representar los dos máximos anuales: con un solo par su error sube a 1060 MW, mientras que con el mes o con dos pares ronda los 953 MW. Los árboles, en cambio, aprovechan una variable continua del día del año, con la que pueden cortar el año en cualquier día y no solo por meses enteros: sin el seno y el coseno, random forest pasa de 1004 a 1034 MW y LightGBM de 1019 a 1042 MW. La representación con menor MAE medio es la de \textbf{2 armónicos}, que reúne las dos cosas con 12 columnas en lugar de 21. Las diferencias entre las tres mejores son menores del 1\,\%, así que lo que decide es que consigue lo mismo con muchas menos columnas. LightGBM iría algo mejor con un solo par (un 1,6\,\%), pero se mantiene la misma representación en los tres modelos.
+
+\subsection{Selección automática de columnas}
+
+Por último, se comprobó si conviene quitar columnas sueltas, como un retardo o una variable de calendario. Las candidatas son los retardos 1 a 14 y las 12 variables de calendario, y el selector es \textit{SelectFromModel} de \textit{scikit-learn}, que conserva las columnas cuya importancia supera la media. El selector se coloca delante del modelo dentro de un \textit{pipeline}, de forma que se reentrena en cada fold solo con los datos anteriores a la semana que se valida. Si se eligieran las columnas con todo el entrenamiento y después se validara, la selección habría visto las semanas de validación y el error saldría optimista.
+
+La selección empeora claramente los árboles (random forest pasa de 1005 a 1089 MW y LightGBM de 1007 a 1154 MW) y en Ridge solo baja el error un 0,3\,\%. Una explicación razonable es que el selector usa la importancia media, y una variable como el festivo importa poco de media pero mucho en los pocos días en que vale 1. Por tanto, no se aplica en ningún modelo: todos usan los retardos de la demanda, cuyo número se ajusta como hiperparámetro, y las 12 variables de calendario.
+
+% TODO: Modelado, evaluación y conclusiones.
 
 
 \bibliographystyle{IEEEtran}
