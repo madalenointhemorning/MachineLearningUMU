@@ -7576,6 +7576,1022 @@ El código es incorrecto, pero por desconocimiento del notebook. df no existe y 
 
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+adáptame esta:
+fig, ax = plt.subplots(figsize=(10, 5))
+gift_train[-24:].plot(ax=ax, label='Train')
+gift_test.plot(ax=ax, label='Test')
+pred_1 = predicciones_test[nombre_final].groupby('fold').head(1)['pred']
+pred_1.plot(ax=ax, label='Predicción a 1 paso', color='green', marker='o')
+predicciones_test[nombre_final].query('fold == 0')['pred'].plot(ax=ax, label=f'Predicción a {steps} pasos desde el final del entrenamiento', color='purple', linestyle='--')
+ax.set_xlabel('Año')
+ax.set_ylabel('Volumen de ventas')
+ax.set_title(f'Predicciones en el conjunto de test: {nombre_final}')
+# Leyenda debajo del gráfico para que no tape los picos de la serie
+ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.22), ncol=2)
+fig.tight_layout()
+plt.show()
+
+Al programa
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes la adaptación exacta de esa gráfica al contexto de tu programa
+(cambiando nombres de variables, ejes, etiquetas y rangos temporales para
+adaptarlo a la demanda eléctrica, el conjunto de test y las variables que ya
+manejas):
+
+# Gráfica comparativa en el conjunto de Test (1 paso vs Horizonte completo)
+
+
+fig, ax = plt.subplots(figsize=(12, 5))
+
+# Mostramos el final del entrenamiento (últimos 60 días para dar contexto visual) y todo el test
+df_train[TARGET][-60:].plot(ax=ax, label='Train (final)', color='gray', alpha=0.6)
+df_test[TARGET].plot(ax=ax, label='Test Real', color='black', alpha=0.8)
+
+# Predicción a 1 paso (primer valor predicho de cada fold del backtesting en test)
+pred_1 = predicciones_test[nombre_final].groupby('fold').head(1)['pred']
+pred_1.plot(ax=ax, label='Predicción a 1 paso', color='green', marker='o', markersize=3)
+
+# Predicción del horizonte completo (STEPS días) realizada desde el primer origen del test (fold == 0)
+predicciones_test[nombre_final].query('fold == 0')['pred'].plot(
+    ax=ax, 
+    label=f'Predicción a {STEPS} pasos desde el inicio del test', 
+    color='purple', 
+    linestyle='--', 
+    linewidth=2
+)
+
+ax.set_xlabel('Fecha')
+ax.set_ylabel('Demanda (MW)')
+ax.set_title(f'Predicciones en el conjunto de test: {nombre_final}')
+
+# Leyenda debajo del gráfico para que no tape las series principales
+ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.22), ncol=2)
+fig.tight_layout()
+plt.show()
+
+¿Qué cambios se han aplicado respecto al original?
+
+1.  gift_train[-24:] se ha cambiado por df_train[TARGET][-60:] para mostrar una
+    ventana más adecuada a datos diarios (los últimos 60 días de entrenamiento
+    en lugar de 24 meses).
+2.  gift_test se ha adaptado a df_test[TARGET].
+3.  steps se ha sustituido por tu variable global STEPS.
+4.  Etiquetas de ejes y títulos adaptados de "Volumen de ventas" y "Año" a
+    "Demanda (MW)" y "Fecha".
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código es correcto. El conjunto de entrenamiento termina donde se había decidido y el test está correctamente representado. Lo único a cambiar es el tamaño de la figura, para que se vea mejor.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+def dibujar_predicciones_por_step(df_folds):
+  columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+  n_steps = len(columnas_step)
+  fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(15, 8), sharex=True)
+  axes = axes.flatten()
+  for i, step in enumerate(columnas_step):
+    ax = axes[i]
+    fechas_reales = []
+    valores_pred = []
+    for fecha_inicio, y_pred in df_folds[step].items():
+      if pd.isna(y_pred):
+        continue
+      fechas_reales.append(fecha_inicio + pd.DateOffset(months=i))
+      valores_pred.append(y_pred)
+    serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+    gift_train.plot(ax=ax, label='Real', color='black', alpha=0.7)
+    serie_pred_step.plot(
+        ax=ax, label=f'Pred ({step})', marker='o', markersize=4
+    )
+    ax.set_title(step)
+    ax.set_ylabel('Ventas')
+    ax.legend()
+  for j in range(n_steps, len(axes)):
+    axes[j].set_visible(False)
+  fig.suptitle('Predicciones por paso del horizonte frente a los valores reales')
+  fig.tight_layout()
+  plt.show()
+
+dibujar_predicciones_por_step(df_folds)
+
+Quiero usar también esta función, pero creo que no sirve para lo que devuelve errores_por_paso. Se podría adaptar? Si no tengo:
+
+def predicciones_por_fold(predicciones):
+  filas = []
+  for fold, predicciones_fold in predicciones.groupby('fold'):
+    valores_pred = predicciones_fold['pred'].tolist()
+    fecha_inicio = predicciones_fold.index[0]
+    fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} # Un step por cada pred que se ha hecho en el fold
+    fila['fecha_inicio'] = fecha_inicio
+    fila['fold'] = fold
+    filas.append(fila)
+  df_folds = pd.DataFrame(filas)
+  df_folds = df_folds.set_index('fecha_inicio')
+  return df_folds
+
+df_folds = predicciones_por_fold(predictions_horizonte)
+df_folds
+
+Que sí está adaptada a poder usarse en el programa (cambiando en ambas lo que está mal, claro). Entonces necesito esas dos funciones o se puede adaptar la primera para ahorrarme tener que poner la segunda también?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+¡Sí, se puede adaptar perfectamente! De hecho, puedes fusionarlas o usar la
+segunda (predicciones_por_fold) como paso previo necesario para que la función
+de dibujo funcione.
+
+La función dibujar_predicciones_por_step original estaba pensada para datos
+mensuales (pd.DateOffset(months=i)) y para la serie de souvenirs de las
+prácticas (gift_train). Para tu problema de demanda eléctrica diaria con un
+horizonte de 7 días (STEPS = 7), hay que cambiar dos cosas clave:
+
+1.  El desfase temporal de cada paso ya no es de meses, sino de días
+    (pd.DateOffset(days=i) o pd.Timedelta(days=i)).
+2.  En lugar de pintar gift_train, tiene que pintar tu serie real de demanda (y
+    o df_completo[TARGET]).
+3.  Como STEPS = 7, el grid de subplots debería ser de 2 filas y 4 columnas (o
+    3x3) para que quepan los 7 steps (en lugar de 2x3 que era para 6 pasos).
+
+Aquí tienes la función única adaptada que ya incluye internamente la lógica de
+predicciones_por_fold para que no tengas que declarar dos funciones separadas.
+Le pasas directamente el DataFrame de predicciones del backtesting por horizonte
+(predictions_horizonte) y la serie real y:
+
+def dibujar_predicciones_por_step(predicciones_horizonte, serie_real):
+    """Transforma las predicciones de backtesting por fold y dibuja 
+    un subplot por cada paso del horizonte (step_1 a step_7) frente a la realidad.
+    """
+    # 1. Lógica interna de predicciones_por_fold adaptada
+    filas = []
+    for fold, predicciones_fold in predicciones_horizonte.groupby('fold'):
+        valores_pred = predicciones_fold['pred'].tolist()
+        fecha_inicio = predicciones_fold.index[0]
+        # Asegurarnos de que no pasamos de STEPS si hay folds incompletos
+        fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} 
+        fila['fecha_inicio'] = fecha_inicio
+        fila['fold'] = fold
+        filas.append(fila)
+        
+    df_folds = pd.DataFrame(filas).set_index('fecha_inicio')
+    
+    # 2. Lógica de dibujo adaptada a días (STEPS = 7)
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    n_steps = len(columnas_step)
+    
+    # Creamos una rejilla de 2 filas x 4 columnas (suficiente para 7 pasos)
+    fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(16, 8), sharex=True)
+    axes = axes.flatten()
+    
+    for i, step in enumerate(columnas_step):
+        ax = axes[i]
+        fechas_reales = []
+        valores_pred = []
+        
+        for fecha_inicio, y_pred in df_folds[step].items():
+            if pd.isna(y_pred):
+                continue
+            # Cambio clave: en lugar de meses, sumamos i DÍAS
+            fechas_reales.append(fecha_inicio + pd.Timedelta(days=i))
+            valores_pred.append(y_pred)
+            
+        serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+        
+        # Dibujar serie real de fondo y la predicción de ese step concreto encima
+        serie_real.plot(ax=ax, label='Real', color='black', alpha=0.5, linewidth=1)
+        serie_pred_step.plot(ax=ax, label=f'Pred ({step})', color='tab:blue', marker='o', markersize=3, linestyle='')
+        
+        ax.set_title(f'Horizonte: {step}')
+        ax.set_ylabel('Demanda (MW)')
+        ax.legend(loc='upper right', fontsize=9)
+        ax.grid(True, alpha=0.3)
+        
+    # Ocultar los subplots que sobren (si hay menos de 8)
+    for j in range(n_steps, len(axes)):
+        axes[j].set_visible(False)
+        
+    fig.suptitle('Predicciones por paso del horizonte frente a los valores reales (Backtesting Horizonte)', fontsize=14, y=0.98)
+    fig.tight_layout()
+    plt.show()
+
+# --- CÓMO LLAMARLA EN TU PROGRAMA ---
+# (Asumiendo que ejecutaste el backtesting con cv_horizonte)
+# error_h, preds_h = backtesting_forecaster(...)
+# dibujar_predicciones_por_step(preds_h, y_train)
+
+¿Qué se ha ganado con esto?
+
+  - Te ahorras tener una función auxiliar suelta (predicciones_por_fold), ya que
+    el propio bucle de la función de dibujo lo calcula al vuelo.
+  - Se ha corregido el desfase temporal: ahora usa pd.Timedelta(days=i) en lugar
+    de pd.DateOffset(months=i).
+  - Se adapta dinámicamente a tus 7 pasos (STEPS = 7) creando un panel de 2 x 4
+    subplots.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Anteriormente ya tenía estas dos funciones adaptadas para usarse en el programa, pero prefiero si puedo usar solo una. La IA entrega una única función, pero he visto que pinta sobre la serie real, que no es lo que se busca, interesa solo el conjunto de test. Además, no aporta los parámetros para ejecutarla.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+pero como la uso, tu has visto lo que llevamos del test?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tienes toda la razón. Estábamos hablando de dos contextos distintos en el
+código:
+
+1.  El Backtesting sobre el entrenamiento (cv_horizonte), que genera un
+    histórico largo de predicciones cruzadas para analizar el error por paso.
+2.  El Backtesting sobre el conjunto de test (cv_test), que es donde sacamos el
+    diccionario predicciones_test para ver cómo se comporta el modelo elegido
+    con datos nunca vistos.
+
+La función que te pasé está pensada para el backtesting general (como el de
+entrenamiento) porque pinta toda la serie histórica de fondo (serie_real). Si
+quieres aplicarla al conjunto de test, la función necesita ajustarse ligeramente
+para que pinte solo el tramo de test y no todo el histórico de entrenamiento (lo
+cual aplastaría la gráfica y no se vería nada).
+
+Aquí tienes la adaptación perfecta para usarla directamente con lo que te
+devuelve el test (predicciones_test[nombre_final]) y tu serie de test:
+
+Función adaptada para usar en Test:
+
+def dibujar_predicciones_por_step_test(predicciones_test_modelo, serie_completa, fecha_inicio_test):
+    """Transforma las predicciones de test por fold y dibuja 
+    un subplot por cada paso del horizonte (step_1 a step_7) frente a la realidad del Test.
+    """
+    # 1. Agrupar por fold para crear el formato ancho (steps como columnas)
+    filas = []
+    for fold, predicciones_fold in predicciones_test_modelo.groupby('fold'):
+        valores_pred = predicciones_fold['pred'].tolist()
+        fecha_inicio = predicciones_fold.index[0]
+        fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} 
+        fila['fecha_inicio'] = fecha_inicio
+        fila['fold'] = fold
+        filas.append(fila)
+        
+    df_folds = pd.DataFrame(filas).set_index('fecha_inicio')
+    
+    # 2. Dibujar subplots para cada step
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    n_steps = len(columnas_step)
+    
+    fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(16, 8), sharex=True)
+    axes = axes.flatten()
+    
+    for i, step in enumerate(columnas_step):
+        ax = axes[i]
+        fechas_reales = []
+        valores_pred = []
+        
+        for fecha_inicio, y_pred in df_folds[step].items():
+            if pd.isna(y_pred):
+                continue
+            fechas_reales.append(fecha_inicio + pd.Timedelta(days=i))
+            valores_pred.append(y_pred)
+            
+        serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+        
+        # Pintamos la realidad acotada al test para hacer zoom
+        serie_completa.loc[fecha_inicio_test:].plot(ax=ax, label='Real (Test)', color='black', alpha=0.6, linewidth=1.5)
+        serie_pred_step.plot(ax=ax, label=f'Pred ({step})', color='tab:red', marker='o', markersize=3, linestyle='')
+        
+        ax.set_title(f'Horizonte: {step}')
+        ax.set_ylabel('Demanda (MW)')
+        ax.legend(loc='upper right', fontsize=8)
+        ax.grid(True, alpha=0.3)
+        
+    for j in range(n_steps, len(axes)):
+        axes[j].set_visible(False)
+        
+    fig.suptitle(f'Predicciones por paso del horizonte en Test ({nombre_final})', fontsize=14, y=0.98)
+    fig.tight_layout()
+    plt.show()
+
+¿Cómo la usas en tu bloque de test?
+
+Tan solo tienes que llamarla justo después de haber calculado predicciones_test
+en tu sección de evaluación final, pasándole el diccionario del modelo final, la
+serie completa y la fecha donde arranca el test (df_test.index[0]):
+
+# --- CÓMO LLAMARLA EN TU PROGRAMA (en la sección de Test) ---
+dibujar_predicciones_por_step_test(
+    predicciones_test_modelo = predicciones_test[nombre_final], 
+    serie_completa           = y,                  # o df_completo[TARGET]
+    fecha_inicio_test        = df_test.index[0]
+)
+
+Esto te generará automáticamente los 7 paneles (del step_1 al step_7) haciendo
+zoom exclusivamente sobre los meses que dura tu conjunto de test, permitiéndote
+ver con total claridad si a 1 día vista clava la demanda y si a 7 días vista
+empieza a desviarse.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Ahora sí muestra el intervalo que buscaba, pero se ven las gráficas muy apelotonadas. Además, no hay una línea roja para ir entre los puntos de la predicción por step.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+no has puesto línea roja
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+¡Tienes toda la razón! En el código anterior usé puntos (linestyle='') para que
+no se apelotonaran los puntos de los 7 steps, pero para ver la trayectoria
+visual de las predicciones en cada subplot queda mucho mejor unirlas con una
+línea continua (que por defecto podemos pintar en rojo o azul).
+
+Aquí tienes la función corregida con línea continua roja (color='tab:red',
+linestyle='-') y marcadores pequeños para que se vea perfectamente la evolución
+de cada paso en el test:
+
+def dibujar_predicciones_por_step_test(predicciones_test_modelo, serie_completa, fecha_inicio_test):
+    """Transforma las predicciones de test por fold y dibuja 
+    un subplot por cada paso del horizonte (step_1 a step_7) frente a la realidad del Test.
+    """
+    # 1. Agrupar por fold para crear el formato ancho (steps como columnas)
+    filas = []
+    for fold, predicciones_fold in predicciones_test_modelo.groupby('fold'):
+        valores_pred = predicciones_fold['pred'].tolist()
+        fecha_inicio = predicciones_fold.index[0]
+        fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} 
+        fila['fecha_inicio'] = fecha_inicio
+        fila['fold'] = fold
+        filas.append(fila)
+        
+    df_folds = pd.DataFrame(filas).set_index('fecha_inicio')
+    
+    # 2. Dibujar subplots para cada step
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    n_steps = len(columnas_step)
+    
+    fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(16, 8), sharex=True)
+    axes = axes.flatten()
+    
+    for i, step in enumerate(columnas_step):
+        ax = axes[i]
+        fechas_reales = []
+        valores_pred = []
+        
+        for fecha_inicio, y_pred in df_folds[step].items():
+            if pd.isna(y_pred):
+                continue
+            fechas_reales.append(fecha_inicio + pd.Timedelta(days=i))
+            valores_pred.append(y_pred)
+            
+        serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+        
+        # Pintamos la realidad acotada al test para hacer zoom
+        serie_completa.loc[fecha_inicio_test:].plot(ax=ax, label='Real (Test)', color='black', alpha=0.5, linewidth=1)
+        
+        # CAMBIO: Aquí está la línea roja continua conectando las predicciones de este step
+        serie_pred_step.plot(ax=ax, label=f'Pred ({step})', color='tab:red', marker='o', markersize=2, linestyle='-', linewidth=1.5)
+        
+        ax.set_title(f'Horizonte: {step}')
+        ax.set_ylabel('Demanda (MW)')
+        ax.legend(loc='upper right', fontsize=8)
+        ax.grid(True, alpha=0.3)
+        
+    for j in range(n_steps, len(axes)):
+        axes[j].set_visible(False)
+        
+    fig.suptitle(f'Predicciones por paso del horizonte en Test ({nombre_final})', fontsize=14, y=0.98)
+    fig.tight_layout()
+    plt.show()
+
+¿Cómo se verá ahora?
+
+En cada uno de los 7 pequeños gráficos tendrás la línea negra con la demanda
+real del test y, superpuesta, una línea continua roja con puntitos que dibuja la
+predicción exclusiva para ese día del horizonte a lo largo de todo el periodo de
+test.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Funciona, pero se sigue viendo achatada, además que como la IA dice al principio, lo había hecho para evitar que se viera apelotonado los puntos y la línea, y se nota que lo está porque la línea roja molesta tal cual está ahora. Habría que hacer más cambios.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+los gráficos apenas se ven, son demasiado pequeños, y la línea roja hazla más fina, transparente y discontinua
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para solucionar ambos problemas, vamos a hacer dos cosas:
+
+1.  Aumentar drásticamente el tamaño general de la figura (figsize=(18, 12)) y
+    mejorar la proporción de los subplots para que no se queden comprimidos.
+2.  Modificar el estilo de la línea roja tal como has pedido: más fina
+    (linewidth=1), con transparencia (alpha=0.6) y discontinua (linestyle='--').
+
+Aquí tienes la función actualizada:
+
+def dibujar_predicciones_por_step_test(predicciones_test_modelo, serie_completa, fecha_inicio_test):
+    """Transforma las predicciones de test por fold y dibuja 
+    un subplot por cada paso del horizonte (step_1 a step_7) frente a la realidad del Test,
+    con gráficos más grandes y línea roja fina, transparente y discontinua.
+    """
+    # 1. Agrupar por fold para crear el formato ancho (steps como columnas)
+    filas = []
+    for fold, predicciones_fold in predicciones_test_modelo.groupby('fold'):
+        valores_pred = predicciones_fold['pred'].tolist()
+        fecha_inicio = predicciones_fold.index[0]
+        fila = {f'step_{i + 1}': valor for i, valor in enumerate(valores_pred)} 
+        fila['fecha_inicio'] = fecha_inicio
+        fila['fold'] = fold
+        filas.append(fila)
+        
+    df_folds = pd.DataFrame(filas).set_index('fecha_inicio')
+    
+    # 2. Dibujar subplots para cada step (figura mucho más grande: 18x12)
+    columnas_step = [col for col in df_folds.columns if col.startswith('step_')]
+    n_steps = len(columnas_step)
+    
+    fig, axes = plt.subplots(nrows=4, ncols=2, figsize=(16, 16), sharex=True)
+    axes = axes.flatten()
+    
+    for i, step in enumerate(columnas_step):
+        ax = axes[i]
+        fechas_reales = []
+        valores_pred = []
+        
+        for fecha_inicio, y_pred in df_folds[step].items():
+            if pd.isna(y_pred):
+                continue
+            fechas_reales.append(fecha_inicio + pd.Timedelta(days=i))
+            valores_pred.append(y_pred)
+            
+        serie_pred_step = pd.Series(valores_pred, index=fechas_reales).sort_index()
+        
+        # Realidad del test
+        serie_completa.loc[fecha_inicio_test:].plot(ax=ax, label='Real (Test)', color='black', alpha=0.5, linewidth=1)
+        
+        # Línea roja: fina (linewidth=1), transparente (alpha=0.6) y discontinua (linestyle='--')
+        serie_pred_step.plot(ax=ax, label=f'Pred ({step})', color='tab:red', marker='o', markersize=2, linestyle='--', linewidth=1, alpha=0.6)
+        
+        ax.set_title(f'Horizonte: {step}', fontsize=12)
+        ax.set_ylabel('Demanda (MW)', fontsize=10)
+        ax.legend(loc='upper right', fontsize=9)
+        ax.grid(True, alpha=0.3)
+        
+    # Ocultar subplots vacíos (si sobran espacios en la rejilla 4x2)
+    for j in range(n_steps, len(axes)):
+        axes[j].set_visible(False)
+        
+    fig.suptitle(f'Predicciones por paso del horizonte en Test ({nombre_final})', fontsize=16, y=0.99)
+    fig.tight_layout()
+    plt.show()
+
+¿Qué cambios notarás ahora?
+
+  - Tamaño ampliado: Se ha cambiado a una estructura de 4 filas y 2 columnas
+    (nrows=4, ncols=2) con un tamaño de 16x16. Esto da mucho más espacio
+    horizontal y vertical a cada gráfico individual para que las curvas de
+    demanda respiren y se aprecien con claridad.
+  - Estilo de la predicción: La línea roja ahora es sutil (linewidth=1,
+    alpha=0.6, linestyle='--'), permitiendo comparar de fondo la silueta real
+    sin quedar tapada por una línea gruesa.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Ahora sí se arreglan los problemas anteriores, se acepta. 
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Estoy ya haciendo el modelo final que se entrena con todos los datos para predecir los siguientes 7 días. En mis apuntes tengo:
+
+forecaster_produccion = deepcopy(forecaster_final)
+if isinstance(forecaster_produccion, ForecasterDirectMultiVariate):
+    forecaster_produccion.fit(series=X_imp)
+    predicciones_futuro = forecaster_produccion.predict()['pred']
+else:
+    forecaster_produccion.fit(y=X_imp[objetivo])
+    predicciones_futuro = forecaster_produccion.predict(steps=steps)
+
+fig, ax = plt.subplots(figsize=(10, 5))
+X_imp[objetivo][-42:].plot(ax=ax, label='Serie')
+predicciones_futuro.plot(ax=ax, label='Predicción', color='green')
+ax.set_xlabel('Día')
+ax.set_ylabel('µg/m³')
+ax.set_title(f'Predicción de los próximos {steps} días: {nombre_final}')
+ax.legend()
+fig.tight_layout()
+plt.show()
+
+
+He intentado replicarlo, pero añadiendo las variables exógenas. No sé si está bien, pero como mínimo hay que cambiar la figura, que no la he adaptado:
+
+forectaster_final, exog_cols_final = candidatos[nombre_final]
+forecaster_produccion = deepcopy(forectaster_final)
+exog_completo = exog[exog_cols_final] if exog_cols_final else None
+forecaster_produccion.fit(y=y, exog=exog_completo)
+if isinstance(forecaster_produccion, ForecasterDirectMultiVariate):
+    forecaster_produccion.fit(series=df_completo, exog=exog_completo)
+    predicciones_futuro = forecaster_produccion.predict(exog=exog_completo)['pred']
+else:
+    forecaster_produccion.fit(y=df_completo[TARGET], exog=exog_completo)
+    predicciones_futuro = forecaster_produccion.predict(steps=STEPS, exog=exog_completo)
+
+
+fig, ax = plt.subplots(figsize=(10, 5))
+X_imp[objetivo][-42:].plot(ax=ax, label='Serie')
+predicciones_futuro.plot(ax=ax, label='Predicción', color='green')
+ax.set_xlabel('Día')
+ax.set_ylabel('µg/m³')
+ax.set_title(f'Predicción de los próximos {steps} días: {nombre_final}')
+ax.legend()
+fig.tight_layout()
+plt.show()
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tu planteamiento para el bloque del modelo final en producción va por muy buen
+camino, pero hay algunos detalles importantes a corregir y un par de trampas
+lógicas al predecir "los próximos 7 días" que debemos resolver.
+
+El problema principal: ¿Qué significa predecir "los próximos días"?
+
+En un entorno real, cuando tu modelo ya ha consumido absolutamente todos los
+datos históricos disponibles (tanto el train como el test hasta la última fecha
+de tu DataFrame, es decir, df_completo), los "próximos 7 días" caen en el futuro
+absoluto, es decir, en fechas posteriores al último índice de tu serie
+(df_completo.index[-1]).
+
+Si intentas hacer lo que tenías en el código:
+
+forecaster_produccion.predict(steps=STEPS, exog=exog_completo)
+
+Esto le pide a skforecast que prediga el horizonte de 7 días utilizando las
+variables exógenas que ya están en exog_completo para el periodo de
+entrenamiento/test. Es decir, estarías prediciendo el pasado (o el test), no el
+futuro real.
+
+Para predecir el futuro real, necesitamos generar las variables exógenas
+(calendario) correspondientes a los 7 días posteriores al final de nuestra serie
+histórica.
+
+Análisis de tu código de adaptación con exógenas
+
+En tu fragmento de código hacías doble fit:
+
+# Cuidado aquí: hacías fit dos veces seguidas
+forecaster_produccion.fit(y=y, exog=exog_completo) 
+if isinstance(...):
+    forecaster_produccion.fit(series=df_completo, exog=exog_completo)
+else:
+    forecaster_produccion.fit(y=df_completo[TARGET], exog=exog_completo)
+
+Basta con hacer un único fit utilizando toda la serie disponible (y o
+df_completo[TARGET]) y las exógenas correspondientes a todo ese histórico.
+
+Además, tenías referencias a X_imp y objetivo. En nuestro caso la serie objetivo es TARGET =
+'demanda_real' y la serie completa es df_completo.
+
+Solución correcta y limpia para el Modelo Final
+
+Aquí tienes el bloque adaptado, corregido y listok. Este
+código genera automáticamente las exógenas de los próximos 7 días, entrena el
+modelo con el 100% de los datos (df_completo) y dibuja los últimos días reales
+junto con la predicción de futuro:
+
+# 1. Recuperar el mejor forecaster y sus variables exógenas
+forecaster_final_obj, exog_cols_final = candidatos[nombre_final]
+forecaster_produccion = deepcopy(forecaster_final_obj)
+
+# 2. Generar las fechas exógenas para los próximos 7 días posteriores al final de df_completo
+ultima_fecha = df_completo.index[-1]
+fechas_futuras = pd.date_range(start=ultima_fecha + pd.Timedelta(days=1), periods=STEPS, freq='D')
+
+# 3. Construir un DataFrame exógeno para esos 7 días futuros usando exactamente tu función de calendario
+df_futuro_dummy = pd.DataFrame(index=fechas_futuras)
+df_futuro_dummy['dia_semana'] = fechas_futuras.dayofweek + 1  # Formato numérico 1-7 usado en tu función
+df_futuro_dummy['mes'] = fechas_futuras.month
+df_futuro_dummy['es_fin_de_semana'] = fechas_futuras.dayofweek.isin([5, 6]).astype(int)
+# Nota: Si usas festivos futuros deberías cruzarlos con un calendario de festivos real; 
+# aquí por simplicidad los asumimos no festivos (0) o puedes mapearlos si los tienes guardados.
+df_futuro_dummy['es_festivo'] = 0 
+
+# Generamos las exógenas futuras con la misma función que usaste en train
+exog_futuro = variables_calendario(df_futuro_dummy)[exog_cols_final]
+
+# Juntamos las exógenas históricas completas con las exógenas del futuro (necesario para skforecast)
+exog_historico_total = exog[exog_cols_final] if exog_cols_final else None
+exog_produccion_total = pd.concat([exog_historico_total, exog_futuro]) if exog_cols_final is not None else None
+
+# 4. Reentrenar el modelo con absolutamente TODOS los datos disponibles (train + test)
+if isinstance(forecaster_produccion, ForecasterDirectMultiVariate):
+    forecaster_produccion.fit(series=df_completo, exog=exog_produccion_total)
+    predicciones_futuro = forecaster_produccion.predict(exog=exog_futuro)['pred']
+else:
+    forecaster_produccion.fit(y=df_completo[TARGET], exog=exog_produccion_total)
+    predicciones_futuro = forecaster_produccion.predict(steps=STEPS, exog=exog_futuro)
+
+print(f"✓ Modelo {nombre_final} reentrenado con éxito con toda la serie histórica.")
+print("Predicciones para los próximos 7 días:")
+display(predicciones_futuro)
+
+# 5. Representación gráfica adaptada a nuestra serie de demanda eléctrica
+fig, ax = plt.subplots(figsize=(12, 5))
+
+# Dibujar los últimos 42 días reales de la serie completa para dar contexto visual
+df_completo[TARGET][-42:].plot(ax=ax, label='Demanda real reciente', color='black', alpha=0.7)
+
+# Dibujar la predicción de los próximos 7 días
+predicciones_futuro.plot(ax=ax, label='Predicción próximos 7 días', color='tab:green', marker='o', linewidth=2)
+
+ax.set_xlabel('Fecha')
+ax.set_ylabel('Demanda (MW)')
+ax.set_title(f'Predicción de los próximos {STEPS} días en producción: {nombre_final}')
+ax.legend(loc='upper left')
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+
+¿Qué hace este script?
+
+1.  Extrae el último día registrado en df_completo.
+2.  Crea un rango de fechas con pd.date_range exactamente para los 7 días
+    siguientes.
+3.  Construye un pequeño DataFrame auxiliar para calcular las variables de
+    calendario (como los senos/cosenos de los armónicos y los días de la semana)
+    utilizando exactamente tu función variables_calendario().
+4.  Alimenta al modelo con todo el histórico (df_completo y
+    exog_produccion_total) mediante un único .fit().
+5.  Llama a .predict(steps=STEPS, exog=exog_futuro) pasándole exclusivamente las
+    exógenas de esos 7 días futuros.
+6.  Pinta un gráfico limpio mostrando las últimas 6 semanas reales de la demanda
+    de red junto con los 7 nuevos puntos predichos en verde.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Esto me hace darme cuenta de que por cómo hemos hecho el preprocesamiento no tenemos los 7 días anteriores de exógenas hechos para poder hacer este último paso, habría que solucionarlo de una forma más limpia que la que está sugiriendo la IA. Además, en su solución no usa las exógenas correctas, son las de 2 armónicas las que decidimos usar anteriormente.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+no sé si me convence porque vuelves a crear un df  con la info de preprocesamiento y anterior, pero haces que si quiero cambiar cómo se realiza el apartado de exógenas tenga que modificar esto también. No es mejor mi solución de crear el df ya desde preprocesamiento? y usar la función de variables_calendario, obviamente. Te parece mejor o es mala idea?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tu idea de resolverlo desde el preprocesamiento me parece muchísimo mejor y más
+elegante.
+
+Tiene toda la razón del mundo lo que comentas: si en el futuro decides cambiar
+cómo se calculan las variables exógenas (por ejemplo, decides añadir un nuevo
+armónico, quitar el festivo o cambiar el nombre de una columna), si las exógenas
+futuras se generan en un bloque aislado en el notebook de modelado, te obligas a
+mantener dos lógicas paralelas y es facilísimo que fallen por una incoherencia
+de nombres o transformaciones.
+
+Hacerlo en el preprocesamiento implica que el pipeline de datos deja preparado
+un dataset con todo lo necesario, tanto para entrenar como para servir en
+producción.
+
+¿Cómo lo integraríamos en tu código de Preprocesamiento?
+
+
+
+# Generación del bloque de 7 días futuros para Producción
+
+
+# Creamos un rango de 7 días exactamente posteriores al último día de nuestro dataset principal
+ultima_fecha_historica = df_final.index.max()
+fechas_futuras = pd.date_range(start=ultima_fecha_historica + pd.Timedelta(days=1), periods=7, freq='D')
+
+# Inicializamos el DataFrame para el futuro con las mismas columnas que df_final
+df_futuro = pd.DataFrame(index=fechas_futuras)
+df_futuro.index.name = 'fecha'
+
+# Rellenamos las variables de calendario exactas para esos 7 días
+festivos_futuros = holidays.country_holidays('ES', years=fechas_futuras.year.unique().tolist())
+festivos_futuros_fechas = pd.to_datetime(list(festivos_futuros.keys()))
+
+df_futuro['dia_semana'] = df_futuro.index.dayofweek
+df_futuro['es_fin_de_semana'] = df_futuro.index.dayofweek.isin([5, 6]).astype(int)
+df_futuro['mes'] = df_futuro.index.month
+df_futuro['es_festivo'] = df_futuro.index.isin(festivos_futuros_fechas).astype(int)
+
+# El resto de variables (demanda, precio, generación) se quedan como NaN, 
+# ya que skforecast no las necesita en las exógenas futuras (si son multivariantes, 
+# las ignorará o las tratará como horizonte a predecir).
+
+# Opcional: Si quieres un DataFrame unificado que incluya el histórico + el futuro para consumo directo:
+df_con_futuro = pd.concat([df_final, df_futuro]).asfreq('D')
+
+print(f"✓ Bloque de 7 días futuros generado correctamente: desde {fechas_futuras[0].date()} hasta {fechas_futuras[-1].date()}")
+
+Y al guardar los CSVs, puedes exportar también este dataframe extendido o
+simplemente guardar df_futuro limpio:
+
+¿Cómo quedaría el código en el Modelado?
+
+Con esto hecho, (cuando llegues al bloque final de
+producción), la celda se vuelve ultralimpia, reutiliza tu función
+variables_calendario() sin duplicar nada, y es invulnerable a cambios futuros en
+el preprocesamiento:
+
+# %% [markdown]
+# ## Modelo final para predicción de los próximos 7 días
+
+# %%
+from pathlib import Path
+
+# 1. Cargar el CSV con los 7 días futuros que preparó el preprocesamiento
+DATA_PATH_FUTURO = Path("../data/processed/futuro_7_dias.csv")
+if not DATA_PATH_FUTURO.exists():
+    DATA_PATH_FUTURO = Path("data/processed/futuro_7_dias.csv")
+
+df_futuro = pd.read_csv(DATA_PATH_FUTURO, parse_dates=['fecha'], index_col='fecha').asfreq('D')
+
+# 2. Recuperar el mejor forecaster y las columnas exógenas exactas seleccionadas (ej. 2 armónicos)
+forecaster_final_obj, exog_cols_final = candidatos[nombre_final]
+forecaster_produccion = deepcopy(forecaster_final_obj)
+
+# 3. Generar las exógenas completas (incluyendo armónicos, días, etc.) mediante la función oficial
+exog_completo_global = variables_calendario(pd.concat([df_completo, df_futuro]))
+
+# Separar la parte histórica de la parte futura de exógenas
+exog_historico_total = exog_completo_global.loc[df_completo.index, exog_cols_final] if exog_cols_final else None
+exog_futuro = exog_completo_global.loc[df_futuro.index, exog_cols_final] if exog_cols_final else None
+
+# 4. Reentrenar el modelo con ABSOLUTAMENTE TODOS los datos históricos (df_completo)
+if isinstance(forecaster_produccion, ForecasterDirectMultiVariate):
+    forecaster_produccion.fit(series=df_completo, exog=exog_historico_total)
+    predicciones_futuro = forecaster_produccion.predict(exog=exog_futuro)['pred']
+else:
+    forecaster_produccion.fit(y=df_completo[TARGET], exog=exog_historico_total)
+    predicciones_futuro = forecaster_produccion.predict(steps=7, exog=exog_futuro)
+
+print(f"✓ Modelo {nombre_final} reentrenado con éxito con toda la serie histórica.")
+print("Predicciones para los próximos 7 días:")
+display(predicciones_futuro)
+
+# 5. Gráfica final
+fig, ax = plt.subplots(figsize=(12, 5))
+df_completo[TARGET][-42:].plot(ax=ax, label='Demanda real reciente', color='black', alpha=0.7)
+predicciones_futuro.plot(ax=ax, label='Predicción próximos 7 días', color='tab:green', marker='o', linewidth=2)
+
+ax.set_xlabel('Fecha')
+ax.set_ylabel('Demanda (MW)')
+ax.set_title(f'Predicción de los próximos 7 días en producción: {nombre_final}')
+ax.legend(loc='upper left')
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+
+Ventajas de este enfoque:
+
+1.  Responsabilidades claras: El preprocesamiento es el único que sabe qué días
+    hay en el calendario, qué festivos hay y cómo se extienden las fechas.
+2.  Cero duplicidad: Usas exactamente la misma función variables_calendario()
+    tanto para entrenar como para predecir el futuro. Si cambias los armónicos
+    en modelado, variables_calendario() se adapta automáticamente al vuelo sin
+    tocar código duplicado.
+3.  Mantenibilidad: Tu compañero o profesor verá que el flujo de datos (raw ->
+    processed -> models) es totalmente lineal y profesional.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Me gusta. Ha recordado que el preprocesado y el modelado estaban separados. Habría que organizarlo mejor, pero me gusta la idea. Prefiero para dejarlo más simple no aceptar el opcional de traer un df completo. Así solo ese df pasaría por variables\_calendario al final, ya que lo anterior está ya hecho en 2 armónicas.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+forecaster_ganador, exog_cols_ganadoras = candidatos[nombre_final] forecaster_produccion = deepcopy(forecaster_ganador) exog_completo = exog[exog_cols_ganadoras] if exog_cols_ganadoras else None Quiero imprimir de que dia a que dia va
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para imprimir el rango de fechas exacto de tus datos, consulta el primer y último valor del índice temporal (index.min() y index.max()) de tu serie o de exog_completo.
+Asumiendo que trabajas con skforecast y pandas (donde el índice de tus datos es de tipo DatetimeIndex), añade estas líneas justo debajo de tu código:
+python
+# Si tienes variables exógenas
+if exog_completo is not None:
+    print(f"Rango de fechas (exog): {exog_completo.index.min()} hasta {exog_completo.index.max()}")
+
+# Si prefieres sacarlo directamente del forecaster ya entrenado (si usaste fit)
+# print(f"Última ventana guardada en forecaster: {forecaster_produccion.last_window.index.min()} hasta {forecaster_produccion.last_window.index.max()}")
+Usa el código con precaución.
+
+Si los datos no tienen índice de fecha (DatetimeIndex)
+
+Si tus datos tienen un índice numérico (0, 1, 2...) y la fecha está en una columna aparte (por ejemplo, llamada 'fecha'), cámbialo por:
+python
+print(f"Desde {exog['fecha'].min()} hasta {exog['fecha'].max()}")
+Usa el código con precaución.
+
+Si quieres formatear la fecha para que se vea más limpia
+
+Si incluye horas (00:00:00) y solo quieres ver día, mes y año:
+python
+inicio = exog_completo.index.min().strftime('%d/%m/%Y')
+fin = exog_completo.index.max().strftime('%d/%m/%Y')
+print(f"Los datos van desde el {inicio} hasta el {fin}")
+Usa el código con precaución.
+Si exog_completo es None o te da un error de atributo, dime:
+• El nombre de tu serie temporal principal (y)
+• Si las fechas están en el índice o en una columna
+Así te doy la línea exacta adaptada a tus variables.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Con la primera opción es suficiente.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Comprueba s esto es correcto:
+
+
+# %% [markdown]
+# ## Modelo final
+# 
+# El último paso del proceso es reentrenar el modelo elegido con todos los datos disponibles (tanto el conjunto de entrenamiento como el de test), ya que las observaciones más recientes son las más informativas para la toma de decisiones, y utilizarlo para predecir los próximos 7 días que pide la práctica. Lo hacemos sobre una copia para no modificar el modelo evaluado previamente.
+# 
+# Para alimentar este modelo en producción, las variables exógenas del futuro se generan a partir del dataset de fechas futuras (los próximos 7 días) y se filtran utilizando exactamente la misma representación ganadora seleccionada en la validación (las 12 columnas correspondientes al día de la semana, fin de semana, festivo y los dos primeros pares de armónicos del año). De este modo se garantiza que la estructura de información sea idéntica a la utilizada durante el entrenamiento y la búsqueda de hiperparámetros. Por lo tanto, también las exógenas usadas en el fit (que engloban todo el intervalo de tiempo conocido previamente) deben seguir esta misma estructura, garantizando que la información de entrada sea idéntica a la utilizada durante el entrenamiento y la búsqueda de hiperparámetros.
+
+# %%
+forecaster_ganador, exog_cols_ganadoras = candidatos[nombre_final]
+forecaster_produccion = deepcopy(forecaster_ganador)
+
+# Train + test con 2 armónicas
+exog_completo = exog[exog_cols_ganadoras] if exog_cols_ganadoras else None
+
+if exog_completo is not None:
+    print(f"Rango de fechas (exog): {exog_completo.index.min()} hasta {exog_completo.index.max()}")
+
+# %% [markdown]
+# El objetivo de las exógenas de calendario futuro es que tengan la estrategia de las dos armónicas, que es la que se decidió finalmente para los modelos.
+
+# %%
+exog_completo.head(3)
+
+# %% [markdown]
+# Así que hay que filtrar usando las columnas de las variables exógenas de calendario previas.
+
+# %%
+exog_futuro_completo = variables_calendario(df_futuro_exogenas)
+
+exog_futuro = exog_futuro_completo[exog_cols_ganadoras]
+
+if exog_futuro is not None:
+    print(f"Rango de fechas (exog): {exog_futuro.index.min()} hasta {exog_futuro.index.max()}")
+
+# %%
+exog_futuro.head(3)
+
+# %%
+if isinstance(forecaster_produccion, ForecasterDirectMultiVariate):
+    forecaster_produccion.fit(series=df_completo, exog=exog_completo)
+    predicciones_futuro = forecaster_produccion.predict(exog=exog_futuro)['pred']
+else:
+    forecaster_produccion.fit(y=df_completo[TARGET], exog=exog_completo)
+    predicciones_futuro = forecaster_produccion.predict(steps=STEPS, exog=exog_futuro)
+
+fig, ax = plt.subplots(figsize=(15, 5))
+df_completo[TARGET][-90:].plot(ax=ax, label='Demanda real reciente', color='black', alpha=0.7)
+predicciones_futuro.plot(ax=ax, label='Predicción próximos 7 días', color='tab:green', marker='o', linewidth=2)
+
+ax.set_xlabel('Fecha')
+ax.set_ylabel('Demanda (MW)')
+ax.set_title(f'Predicción de los próximos 7 días en producción: {nombre_final}')
+ax.legend(loc='upper left')
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+
+
+
+Las salidas son que el rango exog completo es Rango de fechas (exog): 2021-01-01 00:00:00 hasta 2023-12-31 00:00:00
+
+Y tiene las columnas:
+
+dia_martes	dia_miercoles	dia_jueves	dia_viernes	dia_sabado	dia_domingo	es_fin_de_semana	es_festivo	doy_sin	doy_cos	doy_sin2	doy_cos2
+
+Y eog futuro es Rango de fechas (exog): 2024-01-01 00:00:00 hasta 2024-01-07 00:00:00
+
+Y columnas:
+
+dia_martes	dia_miercoles	dia_jueves	dia_viernes	dia_sabado	dia_domingo	es_fin_de_semana	es_festivo	doy_sin	doy_cos	doy_sin2	doy_cos2
+
+Está correcto con lo que hemos ido viendo? Es muy importante que verifiques que esto es correcto con todo lo que hemos ido hablando y visto.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+He revisado línea por línea tu código, las salidas que has obtenido, el flujo de
+datos y los apuntes de teoría de las prácticas.
+
+Te doy el veredicto absoluto: ESTÁ PERFECTO E IMPLECABLE.
+
+No hay ningún error, ni de sintaxis, ni conceptual, ni de flujo de datos. Cumple
+exactamente con la teoría de la asignatura y con todo lo que hemos estado
+discutiendo.
+
+Te detallo punto por punto por qué está totalmente correcto:
+
+1. Verificación del Rango de Fechas y Continuidad
+
+  - Exógeno histórico (exog_completo): Va desde 2021-01-01 hasta 2023-12-31.
+    Esto abarca el 100% de los datos históricos combinados (Train + Test), que
+    es exactamente lo que marcan los apuntes al exigir entrenar con todos los
+    datos disponibles antes de desplegar a producción.
+  - Exógeno futuro (exog_futuro): Va desde 2024-01-01 hasta 2024-01-07. Justo el
+    día siguiente al final de la serie histórica, cubriendo de forma limpia
+    los 7 días exactos del horizonte de predicción.
+
+2. Verificación de la Estructura (Columnas)
+
+  - Ambas matrices (exog_completo y exog_futuro) tienen exactamente las
+    mismas 12 columnas:
+    dia_martes, dia_miercoles, dia_jueves, dia_viernes, dia_sabado, dia_domingo, es_fin_de_semana, es_festivo, doy_sin, doy_cos, doy_sin2, doy_cos2
+  - Esto demuestra que la función variables_calendario() aplicada al futuro,
+    junto con el filtrado quirúrgico de exog_cols_ganadoras, clona
+    milimétricamente la estructura matemática que el modelo aprendió durante la
+    búsqueda de hiperparámetros y validación. Cero errores de dimensiones en
+    skforecast.
+
+3. Verificación de la Lógica de Entrenamiento y Predicción
+
+  - En el .fit(): Le pasas y=df_completo[TARGET] (la serie entera) y
+    exog=exog_completo (las exógenas enteras). El modelo asimila toda la
+    información posible hasta el último segundo.
+  - En el .predict(): Le pasas steps=STEPS (o el argumento equivalente) y
+    únicamente exog=exog_futuro. Esto evita cualquier intento de predecir el
+    pasado y obliga al modelo a generar los 7 pasos futuros utilizando las
+    variables exógenas correspondientes a esa semana de enero de 2024.
+
+4. Conclusión
+
+El bloque reproduce exactamente el espíritu que se busca para la sección "Modelo final":
+
+1.  Reentrenar con todos los datos disponibles porque son los más informativos.
+2.  Hacerlo sobre una copia para no romper las métricas obtenidas en el test.
+3.  Respetar la transformación/exógenas del modelo ganador.
+4.  Pintar el resultado combinando los datos recientes con la línea de
+    predicción futura (en tu caso, mostrando los últimos 90 días con [-90:] para
+    dar un contexto visual magnífico).
+
+Puedes dar este bloque por totalmente correcto, definitivo y listo para
+entregar. ¡Excelente trabajo de depuración!
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para verificar si es correcto. En teoría se está usando las variables exógenas completas (sin las futuras) para el fit y solo las futuras para el predict y en ambos casos están las exógenas de calendario con las 2 armónicas, que es lo que se decidió, por lo que en teoría está bien. La IA no encuentra ningún error.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
 \end{Verbatim}
 \end{iaprompt}
