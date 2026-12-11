@@ -6884,6 +6884,696 @@ Se comprobaron las cifras del texto frente a la tabla. El resultado refuerza la 
 \end{iaanalisis}
 
 
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+cuáles son las hipótesis nulas del ADF y del KPSS?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En la prueba ADF (Dickey-Fuller aumentada), la hipótesis nula (\(H_{0}\)) es que la serie tiene una raíz unitaria (es no estacionaria). En la prueba KPSS, la hipótesis nula (\(H_{0}\)) es exactamente la opuesta: que la serie es estacionaria (alrededor de una media constante o de una tendencia determinística). [1] (https://metricgate.com/blogs/es/adf-vs-kpss-vs-pp-unit-root/), [2] (https://docs.catalyst.zoho.com/es/quickml/help/learning-center/time-series/), [3] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [4] (https://rpubs.com/karensbv/a09876543)
+• ADF (\(H_{0}\)): Existe raíz unitaria \(\rightarrow \) serie no estacionaria. Si rechazas \(H_{0}\), ganas evidencia de que es estacionaria.
+• KPSS (\(H_{0}\)): La serie es estacionaria (en nivel o en tendencia). Si rechazas \(H_{0}\), ganas evidencia de que no es estacionaria (tiene raíz unitaria). [1] (https://docs.catalyst.zoho.com/es/quickml/help/learning-center/time-series/), [2] (https://metricgate.com/blogs/es/adf-vs-kpss-vs-pp-unit-root/), [3] (https://metricgate.com/blogs/es/time-series-stationarity-guide/), [4] (https://rpubs.com/karensbv/a09876543)
+Como tienen las hipótesis invertidas, se suelen usar juntas para cruzar resultados cuando una prueba por sí sola deja dudas. [1] (https://www.facebook.com/61595249036790/videos/sab%C3%ADas-que-un-r%C2%B2-alto-en-series-de-tiempo-puede-ser-una-mentira-estad%C3%ADstica-si-o/1110843415058352/), [2] (https://datasciencepythonblog.net/combinacion-de-adf-y-kpss-statsmodels/)
+Si estás analizando una serie concreta, dime:
+• Los resultados (estadístico o valor p) que obtuviste en cada prueba
+• Si la serie parece tener tendencia o estacionalidad
+Así te ayudo a interpretar qué significa la combinación de ambos tests.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para el notebook. La hipótesis nula de una prueba es la contraria de la otra.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+def contrastes(serie):
+    serie = serie.dropna()
+    with warnings.catch_warnings():
+        # KPSS avisa cuando el p-valor se sale de su tabla (0,01-0,10) y adfuller avisa de un cambio futuro de su salida
+        warnings.simplefilter("ignore")
+        p_adf = adfuller(serie, autolag="AIC")[1]
+        p_kpss = kpss(serie, regression="c", nlags="auto")[1]
+    if p_adf < 0.05 and p_kpss > 0.05:
+        conclusion = "estacionaria"
+    elif p_adf < 0.05:
+        conclusion = "discrepan (estacionaria en diferencias)"
+    elif p_kpss > 0.05:
+        conclusion = "no concluyente"
+    else:
+        conclusion = "no estacionaria (raíz unitaria)"
+    return pd.Series({"p-valor ADF": round(p_adf, 4), "p-valor KPSS": round(p_kpss, 3), "Conclusión": conclusion})
+
+pd.DataFrame({
+    "Original": contrastes(demanda_vis),
+    "Diferencia 1": contrastes(demanda_vis.diff()),
+    "Diferencia 7": contrastes(demanda_vis.diff(7)),
+}).T
+
+	p-valor ADF	p-valor KPSS	Conclusión
+Original	0.0002	0.01	discrepan (estacionaria en diferencias)
+Diferencia 1	0.0	0.1	estacionaria
+Diferencia 7	0.0	0.1	estacionaria
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tu serie original tiene estacionalidad fuerte o tendencia determinística que confunde a las pruebas, y al diferenciarla (ya sea en 1 o en 7 pasos) se vuelve totalmente estacionaria.
+
+Qué significa tu tabla
+
+
+Serie	Resultado ADF (H₀: raíz unitaria)	Resultado KPSS (H₀: estacionaria)	Diagnóstico
+Original	p = 0.0002 (Rechaza H₀)	p = 0.01 (Rechaza H₀)	Discrepan: No hay raíz unitaria simple, pero tampoco es estacionaria en media constante (regression="c").
+Diferencia 1	p = 0.0 (Rechaza H₀)	p = 0.1 (No rechaza H₀)	Estacionaria: Ambas pruebas coinciden.
+Diferencia 7	p = 0.0 (Rechaza H₀)	p = 0.1 (No rechaza H₀)	Estacionaria: Ambas pruebas coinciden.
+
+
+Por qué ocurre esto en la serie original
+
+• El problema del regression="c" en KPSS: Al evaluar demanda_vis (que por el diff(7) parece ser una serie diaria con ciclo semanal), el KPSS está buscando estacionariedad alrededor de una media plana. Si hay una tendencia suave o una onda semanal muy marcada, la media cambia localmente y KPSS rechaza la estacionariedad (p ≤ 0.01).
+• Por qué ADF dice que sí: El test ADF incluye rezagos automáticos (autolag="AIC") que logran absorber esa dinámica cíclica o de reversión, descartando que la serie sea un paseo aleatorio puro.
+• El efecto de diferenciar: Al aplicar diff(1) eliminas la tendencia local, y al aplicar diff(7) eliminas el patrón semanal. En ambos casos, tanto ADF como KPSS confirman que la serie resultante es estable. (Nota: el 0.1 de KPSS es el tope superior de su tabla en statsmodels, significa p ≥ 0.10).
+
+Qué deberías hacer ahora
+
+Como ambas diferenciaciones logran estacionariedad por separado, te recomiendo revisar la función de autocorrelación (ACF/PACF) de la serie original y de las diferenciadas. Si la demanda tiene un patrón semanal claro (ej. fines de semana distintos a lunes), lo habitual en modelos SARIMA es aplicar primero diff(7) (diferenciación estacional D=1) y comprobar si todavía queda tendencia antes de aplicar diff(1) (d=1), para evitar sobre-diferenciar la serie.
+Si quieres que afine el diagnóstico para elegir los órdenes del modelo (d y D), dime:
+• Qué frecuencia exacta tiene demanda_vis (diaria, horaria, etc.)
+• Cómo se ven los valores de ACF en los primeros rezagos (1, 2, 7, 14)
+Así evitamos sobre-diferenciar la serie antes de modelar.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar si lo que hay en el EDA era correcto. Por ahora sí coinciden ambas opiniones, pero quiero seguir comprobando.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En el ACF para diff=1 cada 7 días hay un pico que sale de la banda de confianza y para diff=7 aunque los 7 primeros sí están fuera, después se va estabilizando y va moviéndose dentro de la banda de confianza como una onda. En cuanto al ACF y PACF es un poco diferente. En ACF va cada 7 días repuntando fuera de la banda de confianza pero se nota que cada vez el repunte va decreciendo en tamaño. Al PACF le ocurre algo similar, pero salen menos de la banda de confianza y los repuntes decrecen más rápido
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tu descripción es sumamente clara y confirma el diagnóstico: la serie necesita diferenciación estacional (D=1, diff=7) y no diferenciación regular (d=0) para eliminar el ciclo semanal sin distorsionar la estructura de los datos.
+
+Por qué tu interpretación es exacta
+
+• Lo que ocurre en la serie original (ACF y PACF): Ese repunte cada 7 días que va decreciendo lentamente en el ACF, acompañado de un decaimiento mucho más rápido en el PACF, es la firma clásica de una estacionalidad semanal fuerte. Esa onda recurrente es justo lo que hacía que el test KPSS rechazara la estacionariedad al principio.
+• Por qué descartar diff=1 solo: Que te salga un pico cada 7 días fuera de la banda de confianza demuestra que restar el día anterior no elimina el patrón semanal. Aunque los tests numéricos (ADF y KPSS) dieran luz verde, la estructura estacional sigue intacta y persistente.
+• Por qué elegir diff=7: Que los primeros 7 rezagos salgan de la banda y luego la serie se estabilice oscilando suavemente dentro de los límites indica que el ciclo semanal ha sido neutralizado. Los primeros rezagos significativos reflejan la dinámica a corto plazo (de un día para otro), pero la serie ya es estacionaria y no necesita más diferenciaciones.
+
+Punto de partida recomendado para tu modelo
+
+Con base en lo que describes, la estructura ideal para empezar a modelar con un SARIMA(p, d, q)(P, D, Q)₇ sería:
+• Diferenciación: d = 0 y D = 1 (solo aplicas diff=7 para evitar sobre-diferenciar).
+• Parte regular (p, q): Dado que los primeros rezagos tras diff=7 salen de la banda antes de estabilizarse, conviene empezar probando términos autorregresivos o de media móvil de orden bajo, como p = 1 o 2 (y q = 0 o 1).
+• Parte estacional (P, Q): Al quedar estabilizada la onda tras la diferencia estacional, puedes iniciar con P = 0, Q = 1 (o probar P = 1 si en el rezago 7 de la serie diferenciada notas un pico marcado).
+Si quieres afinar los órdenes exactos del modelo antes de entrenarlo, dime:
+• Si en el rezago 7 de diff=7 notas un pico negativo marcado (para confirmar Q=1)
+• Cómo se comporta el PACF de diff=7 en los primeros días (para fijar p)
+Así dejamos cerrada la especificación inicial del SARIMA.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Concuerda con lo que se se concluyó en el EDA. Que decrezca lentamente en ACF y en PACF más rápido indica que hay estacionalidad semanal fuerte, eso también se comprobó varias veces durante el EDA. También conluimos nosotros que diff=1 no eliminaba el patrón semanal, ya que cada 7 días había un repunte. También decidimos que lo mejor era usar diff=7, pero que con las librerías de la práctica no se puede usar. Esto habría que preguntarlo para ver si decide lo mismo que nosotros, no aplicar diferenciación y aplicar lags que incluyan 7, 14.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El problema es que yo uso skforecast, que no deja lo del diff estacional, por eso no sé si concluir que sería mejor una diferenciación a 1 o sin diferenciación.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En skforecast, es mejor trabajar sin diferenciación (differentiation=None) y capturar el ciclo semanal usando rezagos (lags) estacionales y variables de calendario, a menos que tengas una tendencia muy marcada y estés usando modelos basados en árboles (como LightGBM o XGBoost).
+
+Por qué elegir sin diferenciación frente a differentiation=1
+
+• El límite de differentiation en skforecast: El parámetro interno differentiation (de clases como ForecasterRecursive o ForecasterAutoreg) aplica diferencias consecutivas (\(y_t - y_{t-1}\)), lo que equivale a diff(1). Como ya viste en tu análisis, restar el día anterior no elimina la estacionalidad semanal y mete ruido innecesario en los rezagos intermedios. [1] (https://skforecast.org/0.13.0/api/forecasterautoregcustom), [2] (https://skforecast.org/0.15.0/user_guides/time-series-differentiation.html)
+• La serie original ya es estacionaria en sentido amplio: Tu prueba ADF en la serie original dio un p-valor de 0.0002, descartando una raíz unitaria (paseo aleatorio). El único motivo por el que KPSS fallaba es la onda semanal, algo que los modelos de Machine Learning de skforecast aprenden directamente sin necesidad de diferenciar.
+
+Cómo resolver la estacionalidad en skforecast
+
+En lugar de forzar una diferenciación de orden 1, dale al modelo las herramientas para que entienda la semana por sí mismo:
+1. Incluye los rezagos estacionales en lags: Asegúrate de incluir el día 7, 14, etc. Por ejemplo, lags=[1, 2, 3, 7, 14] (o lags=14). Así el regresor ve directamente qué pasó el mismo día de la semana anterior. [1] (https://cienciadedatos.net/documentos/py27-forecasting-series-temporales-python-scikitlearn)
+2. Añade variables de calendario (exog): Pasa el día de la semana (lunes a domingo) como variable exógena. Para un regresor en skforecast, saber si hoy es lunes o sábado elimina de golpe la necesidad de diferenciar estacionalmente. [1] (https://skforecast.org/0.14.0/user_guides/calendar-features.html)
+3. Cuándo SÍ usar differentiation=1: Úsalo únicamente si notas que tu serie tiene una tendencia creciente o decreciente a largo plazo y estás usando modelos de árboles (Random Forest, XGBoost, LightGBM), ya que estos no saben extrapolar valores fuera del rango histórico. Si tu serie oscila alrededor de un nivel estable, differentiation=None te dará predicciones más limpias y estables. [1] (https://skforecast.org/0.15.0/user_guides/time-series-differentiation.html)
+Si quieres que te ayude a configurar el Forecaster óptimo en skforecast, dime:
+• Qué regresor vas a usar (Ridge/Lineal, LightGBM, XGBoost, Random Forest...)
+• Si la serie muestra alguna tendencia global a lo largo de los meses
+Con eso definimos la lista exacta de lags y variables exógenas.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se acepta, es tal cual tenemos en el EDA, es más, ha incluido lo de las variables exógenas de calendario que teníamos hecho.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+## Transformación y diferenciación de la serie
+
+Tal y como concluimos en el análisis exploratorio, la varianza de la demanda es bastante estable y no aumenta cuando sube el consumo en los picos de invierno o verano. Por tanto, no es necesario estabilizar la varianza con un logaritmo o Box-Cox y trabajamos directamente con la serie en sus unidades originales (MW).
+
+En cuanto a la diferenciación, en el EDA se mostró que la serie original no es estacionaria en
+
+En cuanto a la diferenciación, en el EDA ver si la serie completa era estacionaria, se comprobó el ADF (cuya hipótesis nula $H_0$ es que hay raíz unitaria, es decir, que no es estacionaria) y el KPSS (cuya hipótesis nula $H_0$ es que la serie es estacionaria). Los dos rechazaron su $H_0$ ($p=0.0002$ y $p<0.01$), lo que indicaba que la media se va moviendo por culpa de la estacionalidad anual y una pequeña tendencia a la baja, lo que indica que la serie no es estacionaria y tiene estacionalidad anual y una fuerte estacionalidad semanal. Sin embargo, se comprobó en el EDA que aplicar una diferenciación de primer orden, que resta el día anterior, seguía dejando picos enormes en la ACF, además de que al acompañarlo con un decaimiento mucho más rápido en el PACF demostraba que presentaba una estacionalidad semanal fuerte (aparte de los histogramas, que únicamente la diferenciación semanal conseguía una campana simétrica, la diferenciación no conseguía eliminar el ciclo semanal, y la visualización de la ACF diferenciada de forma regular, que mantenía picos fuera de la banda de confianza cada 7 días, y la ACF diferenciada de forma estacional, que sí lograba estabilizar la serie oscilando suavemente dentro de los límites indica que el ciclo semanal ha sido neutralizad).
+
+Como en `skforecast` no permite realizar esta diferenciación estacional y la diferenciación está pensada para eliminar tendencias, no para ciclos estacionales, en el EDA se dedujo que la mejor técnica era dejar que el modelo capturase los días de la semana mediante retardos clave ($t-7, t-14$) y variables exógenas de calendario.
+
+Aún así, al trabajar con el conjunto de entrenamiento se debe comprobar que esta deducción se sostiene en la práctica y que diferenciar a 1 no mejora los modelos. Por lo tanto, en este apartado se comparan mediante backtesting los modelos base con y sin diferenciación.
+
+Es correcto?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El contenido técnico y los conceptos están 100 % correctos. Has pillado a la
+perfección el porqué de cada cosa: las hipótesis nulas del ADF y KPSS, el
+problema de que diff(1) no quite el ciclo semanal y la limitación de skforecast.
+
+Sin embargo, a nivel de redacción se te han cruzado un par de cosas que debes
+limpiar:
+
+1.  Hay un párrafo duplicado: El segundo párrafo empieza diciendo lo que vas a
+    evaluar, y justo el tercero vuelve a empezar de cero con "En
+    cuanto a la diferenciación, en el EDA...".
+2.  Hay un par de despistes sintácticos y frases demasiado largas: Por ejemplo,
+    "en el EDA ver si la serie" (falta el "para"), "Como en skforecast no
+    permite" (sobra el "en"), y una frase enorme entre paréntesis que termina en
+    "neutralizad".
+
+Manteniendo exactamente tus palabras y tu estilo, aquí tienes el texto ordenado
+y corregido para que quede impecable:
+
+Versión corregida y lista para poner:
+
+Transformación y diferenciación de la serie
+
+Tal y como concluimos en el análisis exploratorio, la varianza de la demanda es
+bastante estable y no aumenta cuando sube el consumo en los picos de invierno o
+verano. Por tanto, no es necesario estabilizar la varianza con un logaritmo o
+Box-Cox y trabajamos directamente con la serie en sus unidades originales (MW).
+
+En cuanto a la diferenciación, en el EDA, para ver si la serie completa era
+estacionaria, se comprobaron los contrastes ADF (cuya hipótesis nula H_0 es que
+hay raíz unitaria, es decir, que no es estacionaria) y KPSS (cuya hipótesis nula
+H_0 es que la serie es estacionaria). Los dos rechazaron su H_0 (p=0{,}0002 y
+p<0{,}01), lo que indicaba que la media se va moviendo por culpa de la
+estacionalidad anual y de una pequeña tendencia a la baja, confirmando que la
+serie no es estacionaria en media pero tiene una fuerte estacionalidad semanal.
+
+Sin embargo, en el EDA comprobamos que aplicar una diferenciación de primer
+orden (diff(1)), que resta el día anterior, no eliminaba el ciclo semanal:
+
+  - En el histograma generaba una distribución deformada con tres jorobas por
+    culpa de los saltos del fin de semana (en lugar de la campana simétrica que
+    sí conseguía la diferenciación estacional de 7 días).
+  - En la ACF seguían apareciendo picos enormes cada 7 días fuera de la banda de
+    confianza, lo que sumado a la caída rápida en el PACF demostraba que el
+    patrón semanal seguía totalmente intacto. Al contrario, la ACF con
+    diferenciación estacional (diff(7)) sí lograba estabilizar la serie
+    oscilando dentro de las bandas.
+
+Como skforecast no permite realizar esta diferenciación estacional (d=7) y el
+parámetro differentiation aplica una diferenciación regular (d=1) pensada para
+eliminar tendencias y no ciclos estacionales, en el EDA se dedujo que la mejor
+opción era no diferenciar (differentiation=None) y dejar que el modelo capture
+los días de la semana mediante retardos clave (t-7, t-14) y variables exógenas
+de calendario.
+
+Aun así, al trabajar con el conjunto de entrenamiento debemos comprobar que esta
+deducción se sostiene en la práctica y que usar differentiation=1 no mejora los
+modelos (o incluso introduce ruido). Por tanto, en este apartado comparamos
+mediante backtesting un modelo base con y sin diferenciación de orden 1.
+
+¿Por qué ahora sí está perfecto?
+
+  - Has eliminado el corte duplicado.
+  - Las listas con viñetas en el tercer punto hacen que los argumentos del
+    histograma y de la ACF se lean con mucha claridad.
+  - Se entiende de principio a fin el hilo lógico: Varianza -> Contrastes
+    ADF/KPSS -> Hallazgos de diff(1) vs diff(7) en EDA -> Limitación de
+    skforecast -> Prueba empírica en el entrenamiento.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se aceptan las correcciones en la redacción de este apartado.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tengo que hacer un estudio con y sin diferenciación de mis modelos.
+
+MODELOS = {
+    'Ridge':         lambda: crear_pipeline(StandardScaler(), Ridge(alpha=1.0)),
+    'Random forest': lambda: RandomForestRegressor(n_estimators=100, random_state=123, n_jobs=-1),
+    'LightGBM':      lambda: LGBMRegressor(min_child_samples=5, importance_type='gain', random_state=123,
+                                           verbose=-1, n_jobs=1),
+}
+
+
+Tengo de función esto:
+
+# Para poder calcular las cuatro métricas de error (ME, MAE, RMSE y MASE con periodo estacional m)
+def medidas_error(y_true, y_pred, y_train, m=7):
+    """ME, MAE, RMSE y MASE (con denominador estacional de periodo m)."""
+    e = np.asarray(y_true, dtype=float) - np.asarray(y_pred, dtype=float)
+    escala = np.mean(np.abs(y_train.values[m:] - y_train.values[:-m]))
+    return {'ME': e.mean(),
+            'MAE': np.abs(e).mean(),
+            'RMSE': np.sqrt((e ** 2).mean()),
+            'MASE': np.abs(e).mean() / escala}
+
+escala_mase = np.mean(np.abs(df_train[TARGET].values[7:] - df_train[TARGET].values[:-7]))
+print(f'Denominador del MASE (MAE del naïve estacional en entrenamiento): {escala_mase:.2f} MW')
+
+# Para calcular las métricas de error pero evaluando únicamente sobre los días con observaciones reales (sin imputaciones)
+def medidas_observadas(predicciones, y, y_train=df_train[TARGET], m=7):
+    p = predicciones[predicciones.index.isin(dias_observados)]
+    y_pred_filtrado = p['pred'] if isinstance(p, pd.DataFrame) else p
+    y_true_filtrado = y.loc[p.index]
+    return medidas_error(y_true=y_true_filtrado, y_pred=y_pred_filtrado, y_train=y_train, m=m)
+
+Y esto:
+
+cv_expansiva = TimeSeriesFold(
+         steps                 = STEPS,
+         initial_train_size    = 365,
+         fold_stride           = None,
+         refit                 = True,
+         fixed_train_size      = False,
+         gap                   = 0,
+         allow_incomplete_fold = True,
+         #differentiation       = 1, # Más adelante se hace un pequeño experimento para ver si conviene diferenciar la serie o no y confirmar si las sospechas del EDA eran ciertas.
+         verbose               = False
+     )
+
+cv_expansiva.split(X=df_train[TARGET], as_pandas=True)
+
+
+
+Añade también el naive estacional, en una celda de mi notebook lo hace así, pero lo quiero con todo, no solo el mae, como estás viendo:
+
+tabla_bloques.loc['Naïve estacional (referencia)'] = resultados_cv['Naïve estacional']['MAE']
+
+Y un ejemplo de cómo quiero que crees la estrategia:
+
+forecaster_dir = ForecasterDirect(
+                 regressor       = SVR(),
+                 lags            = 12, <-mete 7 para mí
+                 steps           = steps, <- mete STEPS para mi
+                 transformer_y   = transformador_svr(),
+                 differentiation = 1
+             )
+
+Tengo esto también:
+
+backtesting_modelo(forecaster, y_train, cv_expansiva, exog=exog_entrenamiento(exog_cols))
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código para realizar el estudio comparativo con y sin
+diferenciación (differentiation=None vs differentiation=1) para tus tres
+modelos, evaluando las 4 métricas mediante medidas_observadas() y añadiendo el
+Naïve estacional completo como referencia:
+
+# %%
+experimento_diff = {}
+
+# Bucle sobre los 3 modelos y las dos opciones de diferenciación
+for nombre, estimador in MODELOS.items():
+    for d in [None, 1]:
+        forecaster_d = ForecasterDirect(
+            regressor       = estimador(),
+            lags            = 7,
+            steps           = STEPS,
+            differentiation = d
+        )
+        # Evaluamos solo sobre la demanda (y_train) sin variables exógenas
+        pred_d = backtesting_modelo(forecaster_d, y_train, cv_expansiva)
+        
+        # Guardamos el diccionario completo con las 4 métricas (ME, MAE, RMSE, MASE)
+        experimento_diff[f'{nombre} (diff={d})'] = medidas_observadas(pred_d, y)
+
+# Añadimos el Naïve estacional con todas sus métricas (no solo MAE)
+experimento_diff['Naïve estacional (referencia)'] = resultados_cv['Naïve estacional']
+
+# Creamos el DataFrame, lo transponemos para ver los modelos en las filas y redondeamos a 2 decimales
+tabla_diff = pd.DataFrame(experimento_diff).T.round(2)
+tabla_diff
+
+Explicación de lo que hace el código:
+
+1.  Doble bucle: Itera por cada modelo de MODELOS probando d = None (sin
+    diferenciar) y d = 1 (diferenciación de primer orden).
+2.  ForecasterDirect: Configurado con lags=7, steps=STEPS y sin transformer_y
+    (tal y como se concluyó en el EDA).
+3.  backtesting_modelo: Se ejecuta sobre y_train sin pasarle exógenas, para
+    aislar de forma pura el efecto de la diferenciación en la serie de demanda.
+4.  Métricas completas: medidas_observadas(pred_d, y) ya devuelve el diccionario
+    con las cuatro métricas (ME, MAE, RMSE y MASE), por lo que se asigna
+    directamente.
+5.  Naïve estacional: Al asignarle resultados_cv['Naïve estacional'] (que ya
+    tiene el diccionario completo), se añaden todas las métricas a la fila de
+    referencia.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código funciona y se acepta. Cumple todos los requisitos que se indicaron. Lo único que falta son las variables exógenas de calendario, se añade.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+forecaster_ridge = ForecasterDirect( regressor = crear_pipeline(StandardScaler(), Ridge()), steps = STEPS, lags = 14 ) param_grid_ridge = { 'ridge__alpha': [0.01, 0.1, 1.0, 10.0, 100.0] } lags_grid_ridge = [7, 14, 21] resultados_ridge = grid_search_forecaster( forecaster = forecaster_ridge, y = y_train, exog = exog_entrenamiento(CALENDARIO), param_grid = param_grid_ridge, lags_grid = lags_grid_ridge, cv = cv_expansiva, metric = 'mean_absolute_error', return_best = True, n_jobs = 'auto', verbose = False, show_progress = True ) Como pillo los mejores parámetros cuando termine para meterlo en: mejores_params = {} para que sirva para más modelos
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para guardar la mejor combinación en tu diccionario de forma limpia y reutilizable para cualquier otro modelo, convierte la primera fila del DataFrame de resultados a diccionario con .iloc.to_dict().
+Como grid_search_forecaster ordena automáticamente los resultados de mejor a peor según tu métrica, la fila 0 siempre contiene los parámetros ganadores:
+python
+mejores_params = {}
+
+mejores_params['Ridge'] = resultados_ridge.iloc[0].to_dict()
+display(resultados_ridge.head(3))
+Usa el código con precaución.
+
+Por qué te sirve para el resto de modelos
+
+• Estructura uniforme: skforecast siempre devuelve las mismas claves principales ('params', 'lags' y el nombre de tu métrica) sin importar el regresor que uses.
+• Escalabilidad: Cuando entrenes el siguiente modelo (por ejemplo, Lasso o LightGBM), solo tienes que añadir una línea idéntica cambiando la clave y el DataFrame:
+python
+mejores_params['Lasso'] = resultados_lasso.iloc[0].to_dict()
+mejores_params['LightGBM'] = resultados_lgbm.iloc[0].to_dict()
+Usa el código con precaución.
+• Reutilización directa: Podrás acceder siempre de la misma forma a los valores de cualquier modelo guardado usando mejores_params['Ridge']['params'] o mejores_params['Ridge']['lags'].
+Si vas a comparar muchos modelos al final, dime si quieres que te muestre cómo convertir todo el diccionario mejores_params en una tabla comparativa de pandas en una sola línea para ver cuál gana.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Funciona y es directo, sin tener que crear variables en el diccionario. Se acepta.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Háblame del modelo Ridge. Quiero saber cuáles son sus hiperparámetros, que estoy pensando en realizar ya la búsqueda de hiperparámetros con grid y necesito conocer los que más se usan. Mi problema es sobre predicción de la demanda eléctrica diaria para los próximos 7 días, vamos, un problema de series temporales de machine learning.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La **regresión Ridge** (o regresión lineal con regularización $L_2$) ajusta un modelo lineal penalizando la suma de los cuadrados de los coeficientes. En problemas de **predicción de demanda eléctrica diaria a 7 días** (donde suele haber multicolinealidad alta entre rezagos de demanda, temperatura, estacionalidad semanal/anual y variables calendario), esta penalización ayuda a estabilizar los pesos y evitar el sobreajuste.
+
+El objetivo de entrenamiento minimiza:
+
+$$\min_{w} \left\Vert{} y - Xw \right\Vert{}_2^2 + \alpha \left\Vert{} w \right\Vert{}_2^2$$
+
+---
+
+### Hiperparámetros principales (y los que más se usan en Grid Search)
+
+En `scikit-learn` (`sklearn.linear_model.Ridge`), estos son los hiperparámetros clave:
+
+| Hiperparámetro | Qué hace | ¿Entra en el Grid Search? | Valores típicos / prácticos |
+| --- | --- | --- | --- |
+| **`alpha`** | Fuerza de la regularización $L_2$. Si es muy pequeño se acerca a OLS (riesgo de sobreajuste); si es muy grande encoge demasiado los coeficientes (riesgo de subajuste). | **Sí (el principal)** | Escala logarítmica, por ejemplo: `np.logspace(-3, 4, 25)` o `[0.01, 0.1, 1, 10, 100, 500, 1000, 5000]` |
+| **`fit_intercept`** | Indica si se calcula el término independiente (intercepto). | A veces (normalmente `True`) | `[True]` (o `[True, False]` si los datos están centrados en cero) |
+| **`solver`** | Algoritmo numérico para resolver el sistema (`'auto'`, `'svd'`, `'cholesky'`, `'lsqr'`, `'sparse_cg'`, `'sag'`, `'saga'`, `'lbfgs'`). | Rara vez (más bien por rendimiento o escala) | `'auto'` o `'cholesky'` para datasets tabulares medianos |
+| **`tol`** | Tolerancia de parada para *solvers* iterativos (`'lsqr'`, `'sag'`, `'saga'`, etc.). | Casi nunca | Valor por defecto (`1e-4` o `1e-3`) |
+| **`max_iter`** | Número máximo de iteraciones en *solvers* iterativos. | Casi nunca | Valor por defecto (`None`), salvo que haya avisos de convergencia |
+
+> **Nota importante sobre `alpha`:** En demanda eléctrica, la escala de `X` (rezagos en MWh/MW, temperatura en °C, variables *one-hot* de día de la semana) influye mucho en qué rango de `alpha` funciona mejor. Por ello, **debes estandarizar las variables numéricas (`StandardScaler`) dentro de un `Pipeline**` antes de buscar `alpha`.
+
+---
+
+### Consideraciones clave para tu predicción a 7 días
+
+1. **Validación temporal (nunca `KFold` aleatorio):**
+Para series temporales, usa `TimeSeriesSplit` o *rolling/expanding window* respetando el horizonte de **7 días** (evita filtrar información futura). Si entrenas un modelo directo para $t+7$ o 7 modelos/horizonte ($t+1 \dots t+7$), asegúrate de que las características (*features*) disponibles en el momento de predicción no usen valores futuros reales (por ejemplo, usa lag de al menos 7 días para la demanda real si predices todo el bloque de 7 días de golpe, o pronósticos meteorológicos).
+2. **Métrica de evaluación:**
+En demanda eléctrica es muy habitual revisar **MAE** (error absoluto en MW/MWh), **RMSE** (penaliza más picos de demanda/olas de calor o frío) y **MAPE** (error porcentual).
+3. **Estrategia multi-horizonte:**
+Predecir 7 días puede hacerse con **7 modelos Ridge** (uno por horizonte $h = 1, \dots, 7$, cada uno con su `alpha` óptimo si quieres) o con **Ridge multi-salida** (`Ridge` soporta `y` de forma `(n_samples, 7)` directamente).
+
+---
+
+### Ejemplo práctico de Grid Search con `TimeSeriesSplit`
+
+```python
+import numpy as np
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import Ridge
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+# Supongamos:
+# X_train: DataFrame con columnas numéricas (lags, temperatura, etc.) y categóricas (día de semana, festivo)
+# y_train: target diario (o matriz de 7 horizontes)
+
+num_cols = ["lag_7", "lag_14", "rolling_mean_7", "temp_mean", "temp_max"]
+cat_cols = ["day_of_week", "is_holiday"]
+
+preprocess = ColumnTransformer(
+    transformers=[
+        ("num", StandardScaler(), num_cols),
+        ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), cat_cols),
+    ]
+)
+
+pipe = Pipeline([
+    ("prep", preprocess),
+    ("model", Ridge()),
+])
+
+# Rejilla centrada en alpha (escala logarítmica)
+param_grid = {
+    "model__alpha": np.logspace(-2, 4, 25),
+}
+
+# gap=6 si quieres separar pliegues o ajustar según tu diseño de ventanas/horizonte
+tscv = TimeSeriesSplit(n_splits=5)
+
+grid = GridSearchCV(
+    estimator=pipe,
+    param_grid=param_grid,
+    cv=tscv,
+    scoring="neg_mean_absolute_error",
+    n_jobs=-1,
+)
+
+grid.fit(X_train, y_train)
+
+print("Mejor alpha:", grid.best_params_["model__alpha"])
+print("Mejor MAE (CV):", -grid.best_score_)
+
+y_pred = grid.predict(X_test)
+print("MAE test:", mean_absolute_error(y_test, y_pred))
+print("RMSE test:", root_mean_squared_error(y_test, y_pred))
+
+```
+
+### Consejos rápidos si el mejor `alpha` cae en un extremo del grid
+
+* Si elige el **`alpha` más pequeño** de tu rejilla (p. ej., `0.01`), amplía hacia abajo (`1e-4`, `1e-3`) y revisa si te falta señal o si hay *features* muy ruidosas.
+* Si elige el **`alpha` más grande** (p. ej., `10000`), amplía hacia arriba (`5e4`, `1e5`) y revisa si tienes variables colineales o atípicos extremos (festivos especiales, olas extremas) que convenga tratar.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Dada la explicación y las veces que se suelen tocar los hiperparámetros, se decide únicamente usar el alpha en el grid. La única que podría dar debate es fit\_intercept, pero como los datos no están centrados en 0, como se vio en el EDA, fit\_intercept se queda por defecto.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+tabla_final = pd.DataFrame(resultados_cv).T.sort_values('MAE') # Filtar solo los modelos que interesa ver tabla_final Son NaÏve, Naïve estacional, Random Forest (recursive con grid), LightGBM (recursive con grid) y Ridge (directa con grid) los que me interesan ver
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Puedes filtrar el DataFrame utilizando .loc junto con el método .isin() sobre el índice.
+Aquí tienes el código exacto adaptado a tu flujo:
+python
+tabla_final = pd.DataFrame(resultados_cv).T.sort_values('MAE')
+
+# Filtrar solo los modelos que interesa ver
+modelos_interes = [
+    'Naïve', 
+    'Naïve estacional', 
+    'Random Forest (recursive con grid)', 
+    'LightGBM (recursive con grid)', 
+    'Ridge (directa con grid)'
+]
+
+tabla_final = tabla_final.loc[tabla_final.index.isin(modelos_interes)]
+
+tabla_final
+Usa el código con precaución.
+
+Detalles clave a tener en cuenta:
+
+• Sensibilidad a mayúsculas y tildes: Asegúrate de que los nombres en la lista modelos_interes coincidan carácter por carácter con las claves originales de tu diccionario resultados_cv (en tu mensaje escribiste NaÏve con Ï mayúscula en el texto, asegúrate de ponerla exactamente igual que en tus resultados).
+• Uso de .isin(): Es más seguro que pasar la lista directamente a .loc[modelos_interes], ya que evita que Python lance un error (KeyError) si algún nombre tiene una pequeña errata o aún no se ha ejecutado.
+Si notas que falta algún modelo en el resultado final, compárteme la salida de tabla_final.index para ayudarte a ajustar los nombres exactos.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se acepta el código, la lista es correcta.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+## Evaluación final Una vez elegido el mejor modelo de los tres (y comprobado que supera los modelos de referencia), evaluamos el modelo una única vez sobre el conjunto de test (es decir, el `initial_train_size` debe empezar cuando termina el conjunto de entrenamiento para asegurar que no haya fuga de datos). Como el modelo se usaría día a día, hay que realizar la evaluación entrenándolo con `fold_stride=1`. Además, como no estamos reentrenando el modelo, sino que buscamos solo evaluarlo, necesitamos poner `refit=False`. Por lo tanto, se necesita un nuevo `TimeSeriesFold`. Tengo que elegir entre 3 modelos de series temporales. Una vez he hecho búsqueda de hiperparámetros, se supone que hago la evaluación final con el test, no? Esto de aquí es correcto?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, tu planteamiento es totalmente correcto y sigue las mejores prácticas de validación en series temporales (concretamente utilizando la sintaxis de la librería skforecast).
+Aquí tienes el desglose de por qué cada decisión que has tomado es acertada y un par de detalles técnicos a vigilar:
+
+1. El flujo general (Train \(\rightarrow \) Validación \(\rightarrow \) Test)
+
+• Correcto: Usar el conjunto de test una única vez al final para obtener una métrica honesta de cómo funcionará el modelo en producción, habiendo elegido previamente el modelo y sus hiperparámetros usando únicamente entrenamiento y validación.
+
+2. Los parámetros del TimeSeriesFold final
+
+• initial_train_size (fin de entrenamiento + validación): Al fijarlo justo donde empieza el conjunto de test, garantizas que el modelo nunca haya visto los datos de prueba durante el ajuste, evitando cualquier fuga de datos (data leakage).
+• fold_stride=1: Si en tu caso de uso real vas a generar predicciones cada día incorporando el dato real del día anterior (ventana expansiva o deslizante paso a paso), este parámetro simula exactamente ese comportamiento en producción.
+• refit=False: Es la opción ideal si en producción no vas a reentrenar los pesos del modelo cada día, sino que simplemente le vas a pasar los nuevos datos históricos recientes (lags) para que calcule la predicción del día siguiente.
+
+Un pequeño matiz a revisar en el código
+
+• Asegúrate de que el modelo esté entrenado antes de evaluar: Si usas refit=False, el forecaster debe haber sido entrenado previamente (forecaster.fit()) con todos los datos disponibles hasta el inicio del test (es decir, train + validation). Si solo lo entrenaste con train durante la búsqueda de hiperparámetros, recuerda hacer un último .fit() uniendo train + validation antes de lanzar el backtesting_forecaster sobre el test, para que aproveche los datos más recientes.
+• Redacción del texto: En tu párrafo dices "hay que realizar la evaluación entrenándolo con fold_stride=1" y justo después "como no estamos reentrenando el modelo...". Para que quede más claro en tu memoria o informe, conviene cambiar "entrenándolo" por "evaluándolo en ventanas de paso diario (fold_stride=1)", ya que al poner refit=False precisamente no hay entrenamiento en cada paso, solo actualización de los datos de entrada.
+Si quieres, puedes compartir el fragmento de código donde configuras el TimeSeriesFold y el backtesting_forecaster para revisar que los índices y el tamaño de steps coincidan con lo que buscas.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar si lo planteado para la evaluación final era correcto, en teoría sí. Dice que debería estar el modelo entrenado previamente, en teoría lo está, pero convendría comprobarlo en otra consulta.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+llevo esto:
+
+cv_test = TimeSeriesFold(
+         steps                 = STEPS,
+         initial_train_size    = len(df_train),
+         fold_stride           = 1,
+         refit                 = False,
+         fixed_train_size      = False,
+         gap                   = 0,
+         allow_incomplete_fold = True,
+         verbose               = False
+     )
+
+Y esto:
+
+modelos_test = {'Naïve estacional': forecaster_naive_estacional, 'Naïve' : forecaster_naive, 'Modelo final': forecaster_final}
+
+
+En mis apuntes tengo esto:
+for nombre in dict.fromkeys(['Naïve estacional', nombre_final]):
+    pred = backtesting_modelo(candidatos[nombre], gift, cv_test)
+    predicciones_test[nombre] = pred
+    resultados_test[nombre] = medidas_error(gift.loc[pred.index], pred['pred'], gift_train)
+    errores_paso_test[nombre] = errores_por_paso(pred, gift)
+
+pd.DataFrame(resultados_test).T.round(3)
+
+Necesito hacer esto ahora pero adaptado a lo mío
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes el código adaptado exactamente a tus funciones y variables para evaluar en test el modelo ganador junto con tus modelos de referencia (Naïve y Naïve estacional):
+python
+# 1. Definimos los diccionarios para guardar los resultados del test
+predicciones_test = {}
+resultados_test   = {}
+errores_paso_test = {} # Déjalo si tienes definida la función errores_por_paso
+
+# 2. Lista de modelos a evaluar en test (usamos dict.fromkeys por si el ganador fuera uno de los naïve)
+modelos_a_evaluar = list(dict.fromkeys(['Naïve', 'Naïve estacional', nombre_final]))
+
+# 3. Bucle de evaluación adaptado a tus funciones (backtesting_modelo y medidas_observadas)
+for nombre in modelos_a_evaluar:
+    # Recuperamos el forecaster y sus columnas exógenas de tu diccionario 'candidatos'
+    forecaster, exog_cols = candidatos[nombre]
+    
+    # IMPORTANTE: Aquí debes pasar las variables exógenas de TODA la serie (train + test),
+    # equivalente a tu función exog_entrenamiento(exog_cols) pero sobre el dataframe completo.
+    exog_total = df[exog_cols] if exog_cols is not None else None
+    
+    # Ejecutamos el backtesting sobre toda la serie 'y' usando 'cv_test'
+    pred = backtesting_modelo(forecaster, y, cv_test, exog=exog_total)
+    
+    # Guardamos predicciones y métricas usando tus propias funciones
+    predicciones_test[nombre] = pred
+    resultados_test[nombre]   = medidas_observadas(pred, y)
+    
+    # Si en tus apuntes tienes definida esta función, mantenla (si no, puedes comentar esta línea)
+    errores_paso_test[nombre] = errores_por_paso(pred, y)
+
+# 4. Mostramos la tabla comparativa final en Test
+tabla_test = pd.DataFrame(resultados_test).T.round(3)
+display(tabla_test)
+Usa el código con precaución.
+
+Dos detalles clave en esta adaptación:
+
+• Por qué usamos candidatos[nombre] en lugar de modelos_test: En tu diccionario candidatos ya tienes guardada la tupla (forecaster, exog_cols) tanto de los modelos naïve como de nombre_final. Reutilizar candidatos te ahorra tener que reescribir qué variables exógenas usa cada modelo.
+• Ojo con exog_total: En tu función evaluar usabas exog_entrenamiento(exog_cols) (que solo recortaba el tramo de entrenamiento). Para el test necesitas pasar las exógenas de toda la serie completa (df[exog_cols] o la función equivalente que tengas para todo el dataset), ya que backtesting_modelo necesita tanto el tramo final de entrenamiento (para los lags) como todo el tramo de test.
+Si quieres, dime cómo tienes definida la función exog_entrenamiento o si tienes dudas con errores_por_paso para dejar esa línea 100% ajustada a tu notebook.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+El código es incorrecto, pero por desconocimiento del notebook. df no existe y las funciones están usando parámetros incorrectos. Se corrigen los fallos, pero sirve de base.
+\end{iaanalisis}
+
+
+
+
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
 
@@ -6897,7 +7587,6 @@ Se comprobaron las cifras del texto frente a la tabla. El resultado refuerza la 
 \begin{iaanalisis}
 
 \end{iaanalisis}
-
 
 
 
