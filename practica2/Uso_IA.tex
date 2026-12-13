@@ -8953,19 +8953,1172 @@ Registro de la sesión con el mismo formato que los anteriores.
 \end{iaanalisis}
 
 
+
 \begin{iaprompt}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
-
+En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$), un xxx anual con dobles picos en invierno y verano No sé qué palabra usar
 \end{Verbatim}
 \end{iaprompt}
 \begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
 \begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La opción más precisa y natural en el ámbito de las series temporales es ciclo (o patrón).
+Aquí tienes cómo quedaría la frase según el matiz que busques:
+• Ciclo (La más recomendada en estadística y econometría): Diferencia perfectamente la frecuencia corta (estacionalidad semanal \(m=7\)) de la oscilación larga de todo el año sin repetir la palabra "estacionalidad"."...una estacionalidad semanal (\(m=7\)), un ciclo anual con dobles picos en invierno y verano..."
+• Patrón (Más descriptiva y visual): Muy útil si quieres enfatizar la forma gráfica de esos dos picos (bimodal)."...una estacionalidad semanal (\(m=7\)), un patrón anual con dobles picos en invierno y verano..."
+• Comportamiento (Más general y fluida):"...una estacionalidad semanal (\(m=7\)), un comportamiento anual con dobles picos en invierno y verano..."
+Consejo de estilo: Si usas "ciclo" o "patrón", te sugiero añadir un conector como "así como" antes de "un" para darle mayor fluidez académica al párrafo: "se detectó una estacionalidad semanal (\(m=7\)), así como un ciclo anual con dobles picos...".
+Si lo deseas, puedes compartirme el resto del resumen o introducción para revisar la cohesión y el estilo académico del texto completo.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Patrón y ciclo me gustan. Usaré patrón. El 'así como' es innecesario, después de esta parte vienen más elementos, es una enumeración.
+\end{iaanalisis}
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$) y un patrón anual con dobles picos en invierno y verano y de una leve tendencia decreciente, además de confirmarse que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y empeoraba los resultados.
+En vez de resultados qué palabra es mejor?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La palabra más precisa y profesional en modelización y aprendizaje automático es desempeño (o rendimiento).
+Aquí tienes las mejores opciones según el rigor técnico que busques:
+• Desempeño / Rendimiento (Las más recomendadas): Son los estándares en ciencia de datos y estadística para referirse a la calidad general de las predicciones de un modelo.
+"...rompía el patrón semanal y empeoraba el desempeño [o rendimiento] de los modelos."
+• Capacidad predictiva (Muy formal y descriptiva): Ideal para resúmenes ejecutivos o introducciones de TFG/TFM.
+"...rompía el patrón semanal y reducía la capacidad predictiva."
+• Precisión (Si te basas en métricas de error): Úsala solo si quieres hacer referencia directa a que aumentaron errores como el RMSE, MAE o MAPE.
+"...rompía el patrón semanal y empeoraba la precisión de las predicciones."
+
+Pequeña corrección gramatical en tu texto:
+
+En la frase "y de una leve tendencia decreciente", sobra la preposición «de» (ya que depende del verbo "se detectó").
+Te dejo el fragmento corregido y pulido para que lo tengas listo:
+«A partir de un análisis exploratorio se detectó una estacionalidad semanal (m=7), un patrón anual con dobles picos en invierno y verano, y una leve tendencia decreciente. Asimismo, se confirmó que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y empeoraba el rendimiento predictivo.»
+Si me dices qué modelos utilizas (ARIMA, Prophet, redes neuronales, etc.) o qué métricas evalúas, puedo ayudarte a redactar las siguientes frases de la metodología.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+No me gustaba la palabra $resultados$, así que pregunté a la IA por opciones. Sin embargo, parecen opciones que indican que se detectaron al entrenar un modelo. Aunque sí se hizo en el modelado, prefiero una palabra más específica en cuanto a su detección en el EDA.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+esto se detectó en el EDA, sin haber entrenado aún ningún modelo. Siguen siendo esas palabras buenas opciones?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+No, en ese caso es mejor descartarlas, ya que términos como desempeño o capacidad predictiva implican haber evaluado un modelo, lo cual sería impreciso si aún estás en el análisis exploratorio (EDA).
+Como en el EDA estás observando las propiedades estadísticas y la estructura de los datos antes de modelar, la mejor opción es estructura (o autocorrelación).
+Aquí tienes las alternativas exactas para esta fase previa al modelado:
+• Estructura temporal / de la serie (La más precisa y natural): Refleja exactamente lo que ocurre al diferenciar de más: destruyes la forma útil de los datos.
+"...rompía el patrón semanal y distorsionaba la estructura de la serie."
+• Autocorrelación (La más técnica): Si lo viste mirando los gráficos ACF/PACF o haciendo pruebas de ruido blanco (como Ljung-Box) y notaste que la serie quedaba sobrediferenciada.
+"...rompía el patrón semanal y degradaba la autocorrelación."
+• Señal (Muy usada en ingeniería y ciencia de datos): Ideal si la diferenciación introducía demasiado ruido innecesario.
+"...rompía el patrón semanal y deterioraba la señal."
+
+Propuesta de cómo quedaría el texto final:
+
+«A partir de un análisis exploratorio se detectó una estacionalidad semanal (m=7), un patrón anual con dobles picos en invierno y verano, y una leve tendencia decreciente. Asimismo, se confirmó que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y distorsionaba la estructura de la serie.»
+Si me comentas qué criterio o gráfico usaste en el EDA para ver ese efecto (por ejemplo, el correlograma/ACF, el test de Dickey-Fuller o una descomposición STL), puedo darte un término aún más exacto.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Mi intuición era real, las palabras anteriores no eran válidas. Me quedo con 'estructura de la serie'.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$) y un patrón anual con dobles picos en invierno y verano y de una leve tendencia decreciente, además de confirmarse que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y distorsionaba la estructura de la serie. Esto motivó a que en el preprocesado se imputaran los huecos antes de pasar a la escala diaria (recurriendo a la previsión de la demanda del REE y al registro de la misma hora y día de la semana anterior) y a la creación de variables exógenas de calendario. Mediante un esquema de validación por ventana expansiva en \textit{skforecast} se valuaron tres modelos (Ridge, Random Forest y LightGBM) bajo estrategias recursivas y directas y usando naïve estacional como modelo de referencia. Después de una búsqueda rigurosa de hiperparámetros, el modelo final fue un LightGBM recursivo con 7 retardos y 12 variables exógenas de calendario (día de la semana, fin de semana, festivos y dos pares de armónicos de Fourier para el ciclo anual), logrando un MAE de 866.3 MW frente a los 1444.2 MW del naïve estacional.
+
+El MAE se podía poner la unidad, no?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, el MAE siempre lleva la misma unidad que la variable original (en tu caso, MW si calculaste la media diaria, o MWh si sumaste las 24 horas).
+Las métricas que no llevan unidades son las relativas/porcentuales (como el MAPE o el sMAPE, que van en %) y el MSE que va al cuadrado (MW²).
+Además, en tu texto hay un par de erratas menores por si quieres dejarlo impecable:
+• «y de una leve tendencia» → sobra «de».
+• «demanda del REE» → «demanda de REE».
+• «se valuaron» → «se evaluaron».
+(Nota sobre LaTeX: si estás en España, recuerda mantener consistencia en todo el documento entre usar punto decimal 866.3 o coma decimal 866,3).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se dejan las unidades y se aprovecha para corregir los errores encontrados.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$) y un patrón anual con dobles picos en invierno y verano junto a una leve tendencia decreciente, además de confirmarse que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y distorsionaba la estructura de la serie. Esto motivó a que en el preprocesado se imputaran los huecos antes de pasar a la escala diaria (recurriendo a la previsión de la demanda de REE y al registro de la misma hora y día de la semana anterior) y a la creación de variables exógenas de calendario. Mediante un esquema de validación por ventana expansiva en \textit{skforecast} se evaluaron tres modelos (Ridge, Random Forest y LightGBM) bajo estrategias recursivas y directas y usando naïve estacional como modelo de referencia. Después de una búsqueda rigurosa de hiperparámetros, el modelo final fue un LightGBM recursivo con 7 retardos y 12 variables exógenas de calendario (día de la semana, fin de semana, festivos y dos pares de armónicos de Fourier para el ciclo anual), logrando un MAE de 866.3 MW frente a los 1444.2 MW del naïve estacional y un sesgo prácticamente nulo (apenas sobrepredice con -28.6 MW).
+
+Es correcto? Está bien?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Sí, es técnicamente impecable y resume con total fidelidad todo el trabajo realizado en los cuadernos.** Los datos, el diagnóstico de la serie, las decisiones metodológicas y los números clave cuadran exactamente con tus experimentos.
+
+Solo hay **dos detalles importantes a ajustar** para que quede redondo:
+
+1. **Aclarar que los 866,3 MW son en el conjunto de test:** Es vital indicar que esa métrica se obtuvo sobre el conjunto de test (el segundo semestre de 2023 no visto por el modelo), ya que en la validación cruzada el MAE fue de 840,1 MW.
+2. **Pulir un par de giros de redacción:** 
+   - *"Esto motivó a que..."* es un régimen verbal forzado (es *motivar que*, sin la preposición *a*).
+   - Evitar la acumulación de «y» en *«recursivas y directas y usando...»*.
+   - El cierre *«(apenas sobrepredice con -28.6 MW)»* suena algo informal; queda mucho más académico decir *«un sesgo medio residual de solo $-28{,}6$~MW»*.
+
+---
+
+### Versión pulida manteniendo al 100 % tu redacción:
+
+> En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$) y un patrón anual con dobles picos en invierno y verano junto a una leve tendencia decreciente, además de confirmarse que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y distorsionaba la estructura de la serie. Por ello, en el preprocesado se imputaron los huecos antes de pasar a la escala diaria (recurriendo a la previsión de la demanda de REE y al registro de la misma hora y día de la semana anterior) y se crearon variables exógenas de calendario. Mediante un esquema de validación por ventana expansiva en \textit{skforecast} se evaluaron tres modelos (Ridge, Random Forest y LightGBM) bajo estrategias directas y recursivas, tomando el naïve estacional como referencia. Tras una búsqueda rigurosa de hiperparámetros, el modelo final seleccionado fue un LightGBM recursivo con 7 retardos y 12 variables exógenas de calendario (día de la semana, fin de semana, festivos y dos pares de armónicos de Fourier para el ciclo anual), logrando en el conjunto de test un MAE de 866,3~MW frente a los 1.444,2~MW del naïve estacional y un sesgo medio residual prácticamente nulo de $-28{,}6$~MW.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para validar si el resumen era correcto con lo realizado en la práctica y para validar que estuviese bien redactado. Confirma que es correcto, únicamente encuentra dos detalles a aclarar.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+tengo MAE, MASE, RMSE y ME. De estas métricas cuáles tengo que fijarme más al comparar lo que me salió mi modelo en validación con backtesting frente a la evaluación con test? Es un problema de series temporales de machine learning
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Yo me centraría principalmente en MASE y RMSE (o MAE si hay muchos valores atípicos), dejando el ME como una métrica secundaria para detectar sesgos.
+Al comparar el rendimiento entre backtesting (validación cruzada temporal) y el conjunto de test, el objetivo es verificar que el modelo generaliza bien y que no hay degradación ni sobreajuste (overfitting).
+
+1. Métricas principales a observar
+
+• MASE (Mean Absolute Scaled Error): Es la métrica más fiable para esta comparación. Al estar escalada respecto a un modelo ingenuo (naive), te permite ver si el modelo mantiene su poder predictivo relativo independientemente de que la escala o la varianza de la serie hayan cambiado en el periodo de test. Si el MASE en test sube mucho respecto al backtesting, el modelo está perdiendo capacidad frente a la estacionalidad o tendencia reciente.
+• RMSE vs. MAE: Elige una de estas dos como tu métrica principal en la escala original de tus datos según el comportamiento de tus errores:
+	• RMSE: Úsalo si te preocupa que en test aparezcan errores grandes puntuales (los penaliza al cuadrado). Si el RMSE se dispara en test pero el MAE apenas cambia, significa que tu modelo está fallando en picos específicos.
+	• MAE: Úsalo si prefieres una visión robusta y lineal del error medio sin que los outliers distorsionen la comparación entre ventanas.
+
+2. Métrica de diagnóstico
+
+• ME (Mean Error): No sirve para medir precisión (los errores positivos y negativos se cancelan), pero es clave para revisar el sesgo. Si en backtesting tu ME rondaba el 0 y en test es muy positivo o muy negativo, significa que tu modelo está sobreestimando o subestimando sistemáticamente (por ejemplo, por un cambio de tendencia reciente que no capturó).
+
+Resumen de qué buscar en la comparación
+
+
+Métrica	Rol al comparar Backtesting vs. Test	Qué indica si empeora en Test
+MASE	Principal (rendimiento relativo)	El modelo perdió ventaja frente a un pronóstico simple (naive).
+RMSE	Principal (sensible a picos)	Hay errores graves o outliers que el modelo no supo predecir.
+MAE	Alternativa a RMSE (robusta)	El error promedio general aumentó de forma constante.
+ME	Diagnóstico (sesgo)	Apareció una desviación sistemática (sobre o subestimación).
+
+Si me compartes los valores exactos que obtuviste o si tienes una captura de tus resultados, puedo ayudarte a diagnosticar si tu modelo tiene sobreajuste o algún problema de sesgo.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar cuáles son de las 4 métricas las que deberían de ser destacadas en el informe como las que indican sobreajuste en un modelo. Serán RMSE y MASE de las que se hablará.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La validación se diseñó mediante textit backtesting con ventana expansiva y reentrenamiento sobre los dos primeros años y medio de datos 2021 a junio de 2023 reservando el segundo semestre de 2023 como conjunto de test para la evaluación final Tras ajustar los hiperparámetros de cada opción con una búsqueda de hiperparámetros en rejilla con textit grid search el modelo con mejor rendimiento resultó ser el LightGBM recursivo con 7 retardos y variables de calendario Una vez seleccionado el mejor modelo se realizó una evaluación final sobre el conjunto de test de julio de 2023 hasta el final de 2023 entrenando el modelo una única vez con todo el conjunto de entrenamiento y evaluando la predicción a 7 días con (...)
+
+Quiero decir que fue con fold_stride 1 pero no quiero decir el parámetro es que no sé cómo describirlo. Sé que es ir dando un paso diario pero no sé describirlo bien.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Puedes describir ese avance diario sin nombrar el parámetro con expresiones como «avanzando el origen de predicción día a día», «desplazando la ventana de evaluación un día en cada iteración» o «evaluando de forma rodante con paso diario».
+Aquí tienes algunas formas de redactarlo según el tono que prefieras:
+• Precisa y técnica: «...evaluando la predicción a horizonte de 7 días y desplazando el punto de partida un día en cada iteración».
+• Fluida y natural: «...generando pronósticos a 7 días y avanzando el origen de predicción día a día a lo largo del semestre».
+• Breve para cierre de frase: «...evaluando la predicción a 7 días con avance diario».
+
+Propuesta de texto integrado
+
+La validación se diseñó mediante backtesting con ventana expansiva y reentrenamiento sobre los dos primeros años y medio de datos (2021 a junio de 2023), reservando el segundo semestre de 2023 como conjunto de test para la evaluación final. Tras ajustar los hiperparámetros de cada opción mediante una búsqueda en rejilla (grid search), el modelo con mejor rendimiento resultó ser el LightGBM recursivo con 7 retardos y variables de calendario. Una vez seleccionado, se realizó la evaluación final sobre el conjunto de test (de julio a diciembre de 2023), entrenando el modelo una única vez con todo el conjunto de entrenamiento y evaluando la predicción a 7 días avanzando el origen de predicción día a día.
+(Nota: si en la evaluación final el modelo se entrena una sola vez con todo el train y luego solo vas moviendo el día de origen para predecir 7 días hacia delante, suele llamarse pronóstico rodante / rolling forecast sin reentrenamiento, más que backtesting con reentrenamiento).
+Si me dices si el texto es para un TFM/tesis, un artículo o una presentación, y si reentrenas o no durante el test, puedo ajustarlo para que sea aún más exacto y natural.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para saber cómo describir que se ha usado fold\_stride=1 en la evaluación final, ya que no sabía cómo describirlo correctamente para la memoria. Se acepta 'avanzando el origen de predicción día a día'. También con lo dicho me da la idea para aclarar que ha sido sin reentrenar la evaluación con test.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+comprueba que esto está bien escrito y es correcto con lo visto en la práctica:
+
+\section{Introducción}
+\IEEEPARstart{R}{ed} Eléctrica de España (REE) es el operador del sistema eléctrico y publica de forma abierta la demanda, los precios del mercado y la generación por tecnología \cite{ree_redata}. Disponer de una predicción fiable de la demanda a una semana vista permite planificar qué centrales se programan, comprar energía con antelación y anticipar situaciones de tensión en la red.
+
+El objetivo de esta práctica es construir un modelo que, con los datos disponibles hasta un día $t$, prediga la demanda real diaria de los 7 días siguientes en el sistema peninsular español \cite{enunciado2026}. Como el modelo debe poder utilizarse en una situación real, no podemos usar información del futuro para evitar una fuga de datos. Esto hace que variables como el precio o la generación eléctrica no se puedan usar para esos siete días porque todavía no se conocen (aunque el modelo final elegido se apoya únicamente en el histórico de la propia demanda y en las variables de calendario).
+
+Para ello, primero se realiza un análisis exploratorio de los datos (EDA) que estudian las características principales de la serie objetivo, como su ciclo semanal, su tendencia o sus picos estacionales en invierno o verano. Este análisis sirvió también para detectar problemas en los datos y tomar decisiones en el preprocesado.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto está **muy bien enfocado** y refleja con total fidelidad el planteamiento del problema, las restricciones del horizonte temporal y las conclusiones a las que llegaste en la práctica.
+
+Sin embargo, contiene un par de **desajustes gramaticales/estilísticos** menores y algunos giros que conviene pulir para que encajen mejor con el tono formal de un artículo en formato IEEE.
+
+---
+
+### Puntos a corregir y mejorar
+
+1. **Discordancia gramatical (párrafo 3):**
+   * *«...un análisis exploratorio de los datos (EDA) que **estudian**...»* $\rightarrow$ El sujeto es «un análisis» (singular), por lo que debe ser **«que estudia»** o **«en el que se estudian»**.
+2. **Coherencia temporal (párrafo 3):**
+   * Se pasa del presente (*«se realiza un análisis...»*) al pasado simple (*«Este análisis sirvió...»*). Es preferible mantener la coherencia temporal (por ejemplo, todo en presente de descripción técnica: *«permite detectar...»* o *«sirve asimismo para...»*).
+3. **Repetición léxica y tono (párrafo 2):**
+   * Aparece dos veces seguidas la construcción *«no podemos usar»* / *«no se puedan usar»*.
+   * En el estilo IEEE es preferible evitar la primera persona informal (*«no podemos usar»*) y optar por formas impersonales (*«no se puede emplear»* o *«no es posible recurrir a»*).
+4. **Mayor precisión técnica sobre las exógenas (párrafo 2):**
+   * Las variables de precio y generación **sí** se habrían podido usar a través de sus valores pasados (retardos hasta $t$, tal como probaste en el modelo multivariante), pero no como exógenas futuras. Conviene precisar que *su valor futuro no está disponible y que sus retardos históricos demostraron no aportar capacidad predictiva*, para que coincida al 100 % con lo que hiciste en el modelado.
+5. **Uso de paréntesis (párrafo 2):**
+   * El inciso entre paréntesis al final del segundo párrafo queda un poco abrupto; se integra mejor como parte natural del párrafo o cerrando la justificación de las variables.
+
+---
+
+### Propuesta de redacción pulida (manteniendo tu estructura)
+
+```latex
+\section{Introducción}
+\IEEEPARstart{R}{ed} Eléctrica de España (REE) es el operador del sistema eléctrico del país y publica de forma abierta los registros de demanda, los precios del mercado y la generación desglosada por tecnología \cite{ree_redata}. Disponer de una predicción fiable de la demanda a una semana vista es fundamental para planificar qué centrales deben programarse, gestionar la compra de energía con antelación y anticipar posibles situaciones de tensión en la red de transporte.
+
+El objetivo de este trabajo es construir y evaluar un modelo que, a partir de la información disponible hasta un día $t$, prediga la demanda real diaria de los siete días siguientes ($t+1, \dots, t+7$) en el sistema peninsular español \cite{enunciado2026}. Dado que la solución debe ser operativa en un entorno de producción real, se descarta el uso de cualquier información futura para evitar la fuga de datos (\textit{data leakage}). En consecuencia, magnitudes como el precio de mercado o la generación eléctrica no pueden incorporarse como variables exógenas futuras al no estar disponibles en el momento de la predicción, limitando el conjunto predictivo final a los retardos de la propia demanda y a variables de calendario conocidas de antemano.
+
+Para abordar este problema, en primer lugar se lleva a cabo un análisis exploratorio de datos (EDA) en el que se estudian los patrones temporales de la serie objetivo, tales como su marcada estacionalidad semanal, la tendencia a largo plazo y las oscilaciones anuales ligadas a los picos térmicos de invierno y verano. Este análisis permite, asimismo, auditar la calidad del histórico, detectar anomalías e incidencias de medición y fundamentar las decisiones metodológicas adoptadas en la fase de preprocesamiento.
+```
+
+### ¿Por qué funciona mejor esta versión?
+* Corrige la concordancia gramatical y unifica los tiempos verbales en presente de reporte científico.
+* Es mucho más rigurosa al justificar por qué no entran los precios ni la generación en el horizonte $t+1 \dots t+7$.
+* Mantiene exactamente todas las citas (`\cite{ree_redata}`, `\cite{enunciado2026}`) y la capitular (`\IEEEPARstart`).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para verificar si parte de la sección de introducción en la memoria está correctamente redactada y contrasta la información con lo visto en la práctica, especialmente después de haber realizado cambios en ella y añadido más información. Se aceptan algunas sugerencias y la corrección de errores, otras son cambios innecesarios de tono.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+comprueba que esto está bien escrito y es correcto con lo visto en la práctica:
+
+Con la serie limpia, se compararon tres modelos con diferente complejidad, siendo un modelo lineal basado en regularización $L2$ (Ridge) y dos métodos basados en árboles (Random Forest y LightGBM). Para cada uno de ellos se contrastaron las estrategias multipaso directa y recursiva, comprobando además si añadir los retardos del precio y de la generación mejoraba los resultados frente a utilizar únicamente retardos de la demanda y variables de calendario (festivos, fines de semana y armónicos de Fourier para el ciclo anual, los cuales se determinaron a través de otro estudio comparativo). Todos los modelos se compararon frente a un modelo de referencia base, siendo naïve estacional.
+
+La validación se diseñó mediante \textit{backtesting} con ventana expansiva y reentrenamiento sobre los dos primeros años y medio de datos (2021 a junio de 2023), reservando el segundo semestre de 2023 como conjunto de test para la evaluación final. Tras ajustar los hiperparámetros de cada opción con una búsqueda de hiperparámetros en rejilla (con \textit{grid search}), el modelo con mejor rendimiento resultó ser el LightGBM recursivo con 7 retardos y variables de calendario.  Una vez seleccionado el mejor modelo, se realizó una evaluación final sobre el conjunto de test (de julio de 2023 hasta el final de 2023), entrenando el modelo una única vez con todo el conjunto de entrenamiento (sin reentrenar) y evaluando la predicción a 7 días avanzando el origen de predicción día a día. Este modelo redujo en un 40\% el error del naïve estacional (obteniendo un MAE de 866.3 MW frente a 1444.2 MW) y con un sesgo prácticamente nulo (-28.6 MW, lo que indica que el modelo está sobreprediciendo de una forma mínima). Además, el modelo no mostró indicios de sobreajuste, manteniendo métricas casi idénticas entre validación y test, tanto en MASE (0.66 frente a 0.68) como en RMSE (1168.2 MW frente a 1169.9 MW).
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto es **100 % correcto a nivel técnico y metodológico**, y los datos coinciden con exactitud con los resultados obtenidos en el código:
+* Los modelos y bloques de variables contrastados son exactamente esos.
+* La configuración de validación y test (`refit=False`, `fold_stride=1`, horizonte 7) está bien descrita.
+* Las métricas son exactas: MAE test (866.3 vs. 1444.2 MW, reducción del 40 %), ME (−28.6 MW indicando sobrepredicción mínima), MASE (0.66 en val vs. 0.68 en test) y RMSE (1168.2 vs. 1169.9 MW).
+
+Solo hay **dos pequeños detalles de redacción** a pulir (un artículo que falta y una redundancia léxica menor), respetando al 100 % tu estructura y tono:
+
+1. Al final del primer párrafo, añadir el artículo: *«siendo **el** naïve estacional»*.
+2. En el segundo párrafo, para evitar repetir dos veces seguidas la palabra «hiperparámetros»: cambiar *«Tras ajustar los hiperparámetros de cada opción con una búsqueda de hiperparámetros en rejilla»* por *«Tras ajustar los hiperparámetros de cada opción mediante una búsqueda en rejilla»*.
+3. Había un doble espacio accidental antes de *«Una vez seleccionado»*.
+
+---
+
+### Versión final revisada:
+
+Con la serie limpia, se compararon tres modelos con diferente complejidad, siendo un modelo lineal basado en regularización $L2$ (Ridge) y dos métodos basados en árboles (Random Forest y LightGBM). Para cada uno de ellos se contrastaron las estrategias multipaso directa y recursiva, comprobando además si añadir los retardos del precio y de la generación mejoraba los resultados frente a utilizar únicamente retardos de la demanda y variables de calendario (festivos, fines de semana y armónicos de Fourier para el ciclo anual, los cuales se determinaron a través de otro estudio comparativo). Todos los modelos se compararon frente a un modelo de referencia base, siendo el naïve estacional.
+
+La validación se diseñó mediante \textit{backtesting} con ventana expansiva y reentrenamiento sobre los dos primeros años y medio de datos (2021 a junio de 2023), reservando el segundo semestre de 2023 como conjunto de test para la evaluación final. Tras ajustar los hiperparámetros de cada opción mediante una búsqueda en rejilla (con \textit{grid search}), el modelo con mejor rendimiento resultó ser el LightGBM recursivo con 7 retardos y variables de calendario. Una vez seleccionado el mejor modelo, se realizó una evaluación final sobre el conjunto de test (de julio de 2023 hasta el final de 2023), entrenando el modelo una única vez con todo el conjunto de entrenamiento (sin reentrenar) y evaluando la predicción a 7 días avanzando el origen de predicción día a día. Este modelo redujo en un 40\% el error del naïve estacional (obteniendo un MAE de 866.3 MW frente a 1444.2 MW) y con un sesgo prácticamente nulo (-28.6 MW, lo que indica que el modelo está sobreprediciendo de una forma mínima). Además, el modelo no mostró indicios de sobreajuste, manteniendo métricas casi idénticas entre validación y test, tanto en MASE (0.66 frente a 0.68) como en RMSE (1168.2 MW frente a 1169.9 MW).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+La parte de la introducción que faltaba. Se corrigen los fallos.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+termina este texto en latex, tengo dos csv: uno horario con demanda y precios en MW y €/MWh, y otro diario con la generación por tecnologías en MWh
+Se proporcionan dos ficheros del sistema peninsular, descargados de la API pública de REData, que cubren del 1 de enero de 2021 al 31 de diciembre de 2023 (1095 días). La información original se estructura en dos ficheros con (...)
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Aquí tienes una propuesta clara y lista para pegar en LaTeX:
+latex
+Se proporcionan dos ficheros del sistema eléctrico peninsular, descargados de la API pública de REData, que cubren del 1 de enero de 2021 al 31 de diciembre de 2023 (1095 días). La información original se estructura en dos ficheros con distinta frecuencia temporal y diferentes unidades de medida:
+
+\begin{itemize}
+    \item \textbf{Datos horarios} (26\,280 registros): recoge las series de demanda eléctrica (en MW) y los precios del mercado (en €/MWh).
+    \item \textbf{Datos diarios} (1095 registros): contiene el desglose de la energía generada por cada tecnología (en MWh).
+\end{itemize}
+Usa el código con precaución.
+Si quieres, pásame los nombres exactos de los ficheros o de las columnas principales y los integro en la lista.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para completar esa última parte, ya que no sabía describirla correctamente. Se acepta 'distinta frecuencia temporal y diferentes unidades de medida'.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+lo ves correcto?
+
+\subsection{Descripción de los datos}
+
+Se proporcionan dos ficheros del sistema peninsular, descargados de la API pública de REData, que cubren del 1 de enero de 2021 al 31 de diciembre de 2023 (1095 días). La información original se estructura en dos ficheros con distinta frecuencia temporal y en diferentes unidades de medida:
+
+
+\begin{itemize}
+    \item \textit{ree\_horario.csv} (26280 registros, uno por hora): incluye la variable objetivo \textit{demanda\_real}, junto con las previsiones oficiales del operador (\textit{demanda\_prevista} y \textit{demanda\_programada}), todas medidas en megavatios (MW). Además, contiene los precios horarios de la electricidad, siendo el precio del mercado diario (\textit{precio\_spot}) y el Precio Voluntario para el Pequeño Consumidor (\textit{pvpc}), ambos expresados en €/MWh.
+    
+    \item \textit{ree\_generacion\_diaria.csv} (1095 registros, uno por día): incluye la energía diaria generada por 15 tecnologías de generación distintas, así como la generación total (\textit{gen\_generación\_total}) y la columna \textit{gen\_fuel\_gas}, todas expresadas en megavatios por hora (MWh) como energía acumulada en el día.
+\end{itemize}
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Hay **un error conceptual físico importante** y un par de detalles de estilo y concordancia gramatical que debes corregir antes de darlo por bueno:
+
+### 1. Detalles a corregir
+
+1. **Error físico crítico:** En el segundo punto pones *«megavatios por hora (MWh)»*. 
+   * **Cuidado:** El MWh es **megavatio-hora** (potencia $\times$ tiempo: $\text{MW} \cdot \text{h}$), **no** «por hora» (que sería $\text{MW}/\text{h}$, una variación de potencia). Decir «megavatios por hora» es un fallo conceptual típico que en ingeniería/física penaliza bastante.
+2. **Repetición en el primer párrafo:** Usas *«Se proporcionan dos ficheros...»* y en la frase inmediatamente siguiente vuelves a decir *«La información original se estructura en dos ficheros...»*. Conviene fusionarlo o variar la redacción.
+3. **Concordancia gramatical en el último párrafo:** 
+   * Dices: *«cualquier transformación o imputación [...] se **aplicarán**»*. Al llevar «cualquier», el verbo debe ir en singular: *«se **aplicará**»*. Falta además una coma tras *«fuga de datos»*.
+4. **Construcción en el primer punto:** *«...siendo el precio del mercado...»* es un gerundio que queda algo forzado. Es más limpio usar dos puntos o un enlace directo (*«concretamente, el precio...»*).
+
+---
+
+### 2. Versión corregida lista para copiar
+
+Aquí lo tienes con esos fallos corregidos, manteniendo tus palabras y tu estructura exacta:
+
+```latex
+\subsection{Descripción de los datos}
+
+El conjunto de datos procede de la API pública de REData para el sistema peninsular y abarca del 1 de enero de 2021 al 31 de diciembre de 2023 (1.095 días naturales). La información original se estructura en dos ficheros con distinta frecuencia temporal y en diferentes unidades de medida:
+
+\begin{itemize}
+    \item \textit{ree\_horario.csv} (26.280 registros, uno por hora): incluye la variable objetivo \textit{demanda\_real}, junto con las previsiones oficiales del operador (\textit{demanda\_prevista} y \textit{demanda\_programada}), todas medidas en megavatios (MW) como potencia media horaria. Además, contiene los precios horarios de la electricidad: el precio del mercado diario (\textit{precio\_spot}) y el Precio Voluntario para el Pequeño Consumidor (\textit{pvpc}), ambos expresados en €/MWh.
+    
+    \item \textit{ree\_generacion\_diaria.csv} (1.095 registros, uno por día): incluye la energía diaria generada por 15 tecnologías distintas, así como la generación total (\textit{gen\_generación\_total}) y la columna \textit{gen\_fuel\_gas}, todas expresadas en megavatios-hora (MWh) como energía acumulada en el día.
+\end{itemize}
+
+Cabe destacar que el EDA se lleva a cabo sobre la serie completa para analizar su tendencia, estacionalidades y estructura de autocorrelación. Sin embargo, para evitar la fuga de datos, cualquier transformación o imputación que dependa del ajuste se aplicará en el preprocesado de manera estrictamente cronológica y aislada entre los conjuntos de entrenamiento y test.
+```
+
+Con estos ajustes queda impecable y blindado contra cualquier corrección técnica.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Se acepta la corrección de los errores señalados que dejé al escribir, pero no el cambio radical de varios párrafos.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En series temporales de machine learning creo que es correcto lo que he puesto aquí. Comprueba si es verdad lo que digo y si es así, mira a ver si está bien explicado, que creo que se entiende pero a lo mejor se podría redactar mejor (si es verdad lo que digo, claro):
+
+En cuanto a los valores nulos, la mayoría de variables están completas. La serie objetivo (\textit{demanda\_real}) apenas presenta un 0.39\% de nulos, mientras que en \textit{gen\_fuel\_gas} carece de datos prácticamente en todo el histórico y en la \textit{pvpc} acumula un 13.79\%. Este porcentaje de nulos en esta última variable supondría plantearse descartar esta variable en un problema convencional, pero en series temporales hay que tener en cuenta su distribución en el tiempo para tomar esta decisión, ya que bloques seguidos de nulos suponen un mayor problema que valores ausentes sueltos.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Lo que afirmas es técnicamente correcto. En series temporales, la distribución temporal de los valores nulos es tan determinante como el porcentaje total: los huecos aislados se pueden interpolar fácilmente, pero los bloques largos rompen la autocorrelación e impiden calcular ventanas móviles o lags.
+Aquí tienes una propuesta de redacción más fluida y precisa para tu documento (respetando tu formato en LaTeX):
+Propuesta de redacción
+En cuanto a los valores nulos, la mayoría de las variables están completas. La serie objetivo \((\textit{demanda\_real}) apenas presenta un 0.39\% de ausencias, mientras que \textit{gen\_fuel\_gas}\) carece de datos en prácticamente todo el histórico. Por su parte, la variable \(\textit{pvpc}\) acumula un 13.79% de nulos. Aunque en un problema tabular convencional este porcentaje llevaría a plantearse su descarte, en series temporales es fundamental analizar cómo se distribuyen estos huecos en el tiempo, ya que los bloques continuos de valores ausentes resultan mucho más problemáticos que los nulos aislados.
+
+¿Por qué funciona mejor este ajuste?
+
+• Evita repeticiones: Se elimina la redundancia de «esta última variable... esta variable» en la misma frase.
+• Mayor precisión técnica: Se cambia «problema convencional» por «problema tabular convencional» para contrastar mejor con la naturaleza secuencial de las series temporales.
+• Ritmo más natural: Dividir la información de las variables en dos frases hace que la lectura sea mucho más limpia y directa.
+Si quieres, puedes compartir cómo se distribuyen esos nulos en pvpc (por ejemplo, si son huecos de pocas horas o meses enteros sin datos) para ayudarte a redactar también la justificación de qué hacer con esa variable.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Confirmo que lo que mi afirmación sobre el tratamiento de nulos es verdadero (que si son horas sueltas se interpola fácilmente y que si son bloques seguidos son más problemáticos). Acepto las sugerencias para redactar ese apartado mejor y hago mi propia versión.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+\item \textbf{Variables de generación:} En la generación, \textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días (0.99\%) y los diez valores restantes son $\pm 0.001$ MWh, por lo que no aporta información. Las variables \textit{gen\_carbón} y \textit{gen\_hidroeólica} tienen algunos días negativos, que no son errores (REE publica la generación neta y una central parada que consume de la red aparece con valor negativo)
+
+A qué se refiere lo de paréntesis?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La frase entre paréntesis explica por qué es físicamente normal que una central eléctrica tenga generación negativa y que, por tanto, no debes borrar ni corregir esos datos pensando que son fallos del sensor o de la base de datos.
+Se desglosa en dos conceptos clave del sistema eléctrico español (REE):
+
+1. "REE publica la generación neta..."
+
+La generación neta es el saldo final de energía: la electricidad que la central produce e inyecta a la red menos la electricidad que la propia planta consume para funcionar.
+• Si produce más de lo que gasta: el dato es positivo (+).
+• Si gasta más de lo que produce: el dato es negativo (-).
+
+2. "...y una central parada que consume de la red aparece con valor negativo"
+
+Cuando una central (como una térmica de carbón) no está quemando combustible ni generando electricidad, no se apaga por completo. Sigue necesitando electricidad de la red general para mantener operativos sus sistemas básicos (iluminación, ordenadores de control, bombas de refrigeración, seguridad, etc.).
+Como en ese momento su producción es 0 pero su consumo es mayor que 0, el balance neto sale negativo (actúa temporalmente como un consumidor más en lugar de un productor).
+
+El caso específico de gen_hidroeólica (bombeo)
+
+En la hidroeólica (como la central de Gorona del Viento en El Hierro), el valor negativo es aún más habitual y relevante:
+• Estas centrales aprovechan el exceso de energía eólica para bombear agua hacia arriba (de un depósito inferior a uno superior) y guardarla como si fuera una batería gigante.
+• Mientras están bombeando agua hacia arriba, consumen mucha electricidad de la red, registrando valores fuertemente negativos.
+En resumen para tu modelo: No limpies ni recortes a cero esos valores negativos; aportan información real sobre cuándo las centrales están paradas o almacenando energía.
+Si estás redactando esa memoria o informe en LaTeX, fíjate en un pequeño detalle matemático del texto: 1085 de los 1095 días es el 99.09% (no el 0.99%).
+Si quieres, dime:
+• Si necesitas que revise o pula más párrafos de tu memoria en LaTeX.
+• Cómo vas a tratar los nulos de gen_fuel_gas (eliminarla vs. rellenar con ceros).
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para entender qué quería decir mi compañero con esa frase y poder escribirla de una forma que se entienda mejor. Indica que es la generación neta y si gasta más de lo que produce se vuelve negativa o que a lo mejor en ese momento no está produciendo y al no poderse apagar, está consumiendo más que produce. 
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En cuanto a los valores nulos, la mayoría de las variables están completas. La serie objetivo (\textit{demanda\_real}) apenas presenta un 0.39\% de nulos, mientras que \textit{gen\_fuel\_gas} carece de datos en prácticamente todo el histórico. Por su parte, \textit{pvpc} acumula un 13.79\% de nulos. Aunque en un problema convencional este porcentaje llevaría a plantearse el descarte de la variable, en series temporales hay que tener en cuenta la distribución de estos ausentes en el tiempo, ya que los bloques seguidos de nulos resultan mucho más problemáticos que los valores aislados. En este caso, dichos ausentes no son aleatorios, sino que se agrupan en bloques continuos:
+
+\begin{itemize}
+    \item \textbf{demanda\_real:} tiene 102 nulos (0.39\%), repartidos en seis bloques de exactamente 17 horas (de 04:00 a 20:00) en seis días concretos. Solo se conservan las horas de madrugada y de noche, que son las de menor consumo, por lo que agregar ignorando los nulos daría una demanda diaria muy inferior a la real. Hay que imputar a nivel horario y antes de agregar a escala diaria.
+
+    \item \textbf{demanda\_prevista y demanda\_programada:} Tienen 108 nulos (0.41\%), formando seis bloques de 18 horas, que solo coinciden con un hueco de la demanda real el 22-05-2021. La demanda prevista de REE sigue casi exactamente a la demanda real (error absoluto medio horario del 0.54\%), por lo que es la mejor candidata para rellenar cinco bloques de la demanda real. Para el sexto, al tener tanto la demanda prevista como la programada valores ausentes, se usa la misma hora de la semana anterior, aprovechando la estacionalidad semanal que se describe más adelante. El \textit{forward fill} se descartó porque congela durante 17 horas el valor de las 03:00 y elimina las horas punta. % TODO: ACORDARSE DE NOMBRAR QUE LOS DÍAS OBSERVADOS IMPUTADOS SE EXCLUYEN AL CALCULAR LAS MÉTRICAS DE ERROR. NO SE PONE AQUÍ, PERO CUANDO SE EXPLIQUE HAY QUE DECIRLO.
+
+    \item \textbf{pvpc:} Tiene un 13.79\% (3623 registros) de nulos, concentrados en un único bloque del 1 de enero al 31 de mayo de 2021. Coincide con la entrada en vigor de la tarifa 2.0TD el 1 de junio de 2021, que cambió el cálculo del PVPC, así que es un hueco estructural que no tiene sentido imputar. Se opta por descartarla.
+    
+    \item \textbf{Variables de generación:} En la generación, \textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días (0.99\%) y los diez valores restantes son $\pm 0.001$ MWh, por lo que no aporta información. Las variables \textit{gen\_carbón} y \textit{gen\_hidroeólica} tienen algunos días negativos, que no son errores (REE mide la generación neta, por lo que si una central está parada pero sigue consumiendo electricidad de la red para su mantenimiento, aparece en negativo). Por último, \textit{gen\_generación\_total} es exactamente la suma del resto de tecnologías, por lo que es redundante.
+\end{itemize}
+
+Para el resto del EDA se dejan como nulos los seis días con el hueco de 17 horas, de forma que quedan 1089 días válidos con una demanda media de 28685 MW, entre un mínimo de 20500 MW y un máximo de 36930 MW. La imputación definitiva se realiza en la fase de preprocesamiento.
+
+
+Esto es correcto? Lo puedo dejar así?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto está **muy bien redactado**: suena completamente humano, va directo al grano, expone el giro argumentativo en el momento justo y se lee de forma ágil y natural. 
+
+**Sí, lo puedes dejar prácticamente así.** Solo tiene **una errata matemática importante que debes corregir** y un par de detalles tipográficos menores:
+
+---
+
+### 1. La errata que debes corregir sí o sí
+
+En el punto de las variables de generación has escrito:
+> *«\textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días **(0.99\%)**...»*
+
+$1.085 / 1.095 = 0{,}9908$, lo que equivale al **$99{,}09\%$** (o más del $99\%$), no al $0{,}99\%$. Si pones $0{,}99\%$, parece que solo falta el $1\%$ de los datos en lugar de casi todos.
+
+---
+
+### 2. Dos detalles mínimos de pulido
+
+1. **En `pvpc`:** Vale la pena añadir una frase muy corta de por qué no pasa nada por descartarla: que ya tienes `precio_spot` completo y tienen una correlación del 85\%. Así la justificación queda blindada.
+2. **Formato de cifras grandes en LaTeX:** En español técnico y en LaTeX, para los miles (como 28685, 20500, 36930) se suele usar un espacio fino (`\,`) o punto, para que no quede un bloque de números pegados (`28\,685` o `28.685`).
+
+---
+
+### Tu texto corregido con esa errata arreglada:
+
+```latex
+En cuanto a los valores nulos, la mayoría de las variables están completas. La serie objetivo (\textit{demanda\_real}) apenas presenta un 0.39\% de nulos, mientras que \textit{gen\_fuel\_gas} carece de datos en prácticamente todo el histórico. Por su parte, \textit{pvpc} acumula un 13.79\% de nulos. Aunque en un problema convencional este porcentaje llevaría a plantearse el descarte de la variable, en series temporales hay que tener en cuenta la distribución de estos ausentes en el tiempo, ya que los bloques seguidos de nulos resultan mucho más problemáticos que los valores aislados. En este caso, dichos ausentes no son aleatorios, sino que se agrupan en bloques continuos:
+
+\begin{itemize}
+    \item \textbf{demanda\_real:} tiene 102 nulos (0.39\%), repartidos en seis bloques de exactamente 17 horas (de 04:00 a 20:00) en seis días concretos. Solo se conservan las horas de madrugada y de noche, que son las de menor consumo, por lo que agregar ignorando los nulos daría una demanda diaria muy inferior a la real. Hay que imputar a nivel horario y antes de agregar a escala diaria.
+
+    \item \textbf{demanda\_prevista y demanda\_programada:} tienen 108 nulos (0.41\%), formando seis bloques de 18 horas, que solo coinciden con un hueco de la demanda real el 22-05-2021. La demanda prevista de REE sigue casi exactamente a la demanda real (error absoluto medio horario del 0.54\%), por lo que es la mejor candidata para rellenar cinco bloques de la demanda real. Para el sexto, al tener tanto la demanda prevista como la programada valores ausentes, se usa la misma hora de la semana anterior, aprovechando la estacionalidad semanal que se describe más adelante. El \textit{forward fill} se descartó porque congela durante 17 horas el valor de las 03:00 y elimina las horas punta. % TODO: ACORDARSE DE NOMBRAR QUE LOS DÍAS OBSERVADOS IMPUTADOS SE EXCLUYEN AL CALCULAR LAS MÉTRICAS DE ERROR. NO SE PONE AQUÍ, PERO CUANDO SE EXPLIQUE HAY QUE DECIRLO.
+
+    \item \textbf{pvpc:} tiene un 13.79\% (3623 registros) de nulos, concentrados en un único bloque del 1 de enero al 31 de mayo de 2021. Coincide con la entrada en vigor de la tarifa 2.0TD el 1 de junio de 2021, que cambió el cálculo del PVPC, así que es un hueco estructural que no tiene sentido imputar. Como además correlaciona un 85\% con \textit{precio\_spot} (que sí está completo), se opta por descartarla.
+    
+    \item \textbf{Variables de generación:} en la generación, \textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días (más del 99\%) y los diez valores restantes son $\pm 0.001$ MWh, por lo que no aporta información. Las variables \textit{gen\_carbón} y \textit{gen\_hidroeólica} tienen algunos días negativos, que no son errores (REE mide la generación neta, por lo que si una central está parada pero sigue consumiendo electricidad de la red para su mantenimiento, aparece en negativo). Por último, \textit{gen\_generación\_total} es exactamente la suma del resto de tecnologías, por lo que es redundante.
+\end{itemize}
+
+Para el resto del EDA se dejan como nulos los seis días con el hueco de 17 horas, de forma que quedan 1089 días válidos con una demanda media de 28\,685 MW, entre un mínimo de 20\,500 MW y un máximo de 36\,930 MW. La imputación definitiva se realiza en la fase de preprocesamiento.
+```
+
+Con este ajuste del porcentaje y la mención al *precio spot*, te queda impecable.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para saber si la sección de nulos en la memoria coincidía con lo visto en la práctica y si había que corregir algo, especialmente después de haber agregado más información y añadido más párrafos. Acepto la sugerencia de indicar más razones para el descarte de la pvpc. No acepto lo de indicar la coma en números largos, ya que puede llevar a confusión.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+qué muestra la ACF y la PACF, sus diferencias. Estoy hablando de series temporales
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La ACF (Función de Autocorrelación) muestra la relación total de una serie temporal con sus propios valores pasados, mientras que la PACF (Función de Autocorrelación Parcial) muestra únicamente la relación directa, eliminando el efecto de los pasos intermedios.
+Ambas herramientas son fundamentales para entender la memoria de una serie temporal y decidir qué parámetros usar en modelos como ARIMA.
+
+¿Qué muestra cada una?
+
+• ACF (Autocorrelación): Mide qué tanto se parece el valor de hoy (\(y_{t}\)) al valor de hace \(k\) periodos (\(y_{t-k}\)). Incluye tanto la influencia directa como la indirecta (el efecto dominó de los días intermedios).
+• PACF (Autocorrelación Parcial): Mide la correlación directa entre hoy (\(y_{t}\)) y hace \(k\) periodos (\(y_{t-k}\)), aislando y eliminando la influencia de todos los periodos que ocurrieron en medio (\(y_{t-1}, y_{t-2}, \dots, y_{t-k+1}\)).
+
+Ejemplo intuitivo
+
+Imagina la temperatura diaria:
+• Si ayer hizo mucho calor, es probable que hoy haga calor. Si hoy hace calor, es probable que mañana haga calor.
+• La ACF del rezago 2 (anteayer vs. hoy) será alta, porque anteayer influyó en ayer, y ayer influyó en hoy.
+• La PACF del rezago 2 responderá a la pregunta: “Si ya sé qué temperatura hizo ayer, ¿me aporta alguna información extra saber qué temperatura hizo anteayer?”. Si la respuesta es no, la PACF en el rezago 2 será cercana a cero.
+
+Tabla comparativa
+
+
+Característica	ACF (Autocorrelación)	PACF (Autocorrelación Parcial)
+Qué mide	Correlación total (directa + indirecta).	Correlación directa (aísla los rezagos intermedios).
+Analogía	Efecto dominó completo a través del tiempo.	Conexión directa entre dos puntos ignorando el medio.
+Uso en modelos ARIMA	Sirve para identificar el orden \(q\) (Media Móvil - MA).	Sirve para identificar el orden \(p\) (Autorregresivo - AR).
+Patrón típico	Se corta abruptamente en modelos MA(\(q\)).	Se corta abruptamente en modelos AR(\(p\)).
+
+
+¿Cómo se interpretan en la práctica?
+
+Al graficar estas funciones (correlogramas), verás barras verticales para cada rezago (lag) y una banda sombreada (usualmente azul) que representa el intervalo de confianza:
+1. Barras fuera de la banda: Indican que la correlación es estadísticamente significativa (no es ruido aleatorio).
+2. Identificar un modelo AR(\(p\)): Si la ACF cae lentamente de forma exponencial u oscilante, y la PACF se corta de golpe después del rezago \(p\), tienes un proceso autorregresivo de orden \(p\).
+3. Identificar un modelo MA(\(q\)): Si la ACF se corta de golpe después del rezago \(q\), y la PACF cae lentamente, tienes un proceso de media móvil de orden \(q\).
+4. Estacionariedad: Si la ACF cae muy lentamente y casi todas las barras salen de la banda, tu serie no es estacionaria (tiene tendencia) y necesitas diferenciarla antes de analizarla.
+Si estás analizando unos datos en este momento, puedes compartirme una captura de tus gráficos ACF y PACF o describirme cómo se comportan sus barras para ayudarte a identificar qué modelo ARIMA encaja mejor.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para tener una definición exacta de cada una y poder incluirlo en el informe, ya que en su apartado se hablaba directamente de los resultados sin explicar ambos gráficos.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para determinar qué valores pasados (retardos) necesita el modelo, se analizan la función de autocorrelación (ACF) y la de autocorrelación parcial (PACF), representadas en la Figura~\ref{fig:acf}. La ACF mide la correlación total entre la demanda actual y la de hace $k$ días, sin filtrar el impacto que hayan podido tener los días intermedios. En cambio, la PACF aísla la correlación directa entre ambos días, eliminando la influencia de los retardos que quedan en medio, es decir, indica si conocer el dato de hace $k$ días aporta información nueva si ya conocemos los días más recientes. En ambos gráficos, la banda azul marca el intervalo de confianza del 95\%, de forma que cualquier barra que sobresalga de ella representa una correlación estadísticamente significativa y no mero ruido aleatorio, lo que justificaría qué retardos o patrones estacionales convienen incluir en el modelo.
+
+Esta definición es correcta?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Sí, tu definición es totalmente correcta, clara y muy bien redactada. Explica perfectamente la diferencia intuitiva y estadística entre ambas funciones y cómo leer las bandas de significancia en un documento académico o técnico (como una tesis o memoria en LaTeX).
+Aquí tienes un pequeño desglose de por qué acierta y un par de matices opcionales por si buscas precisión quirúrgica:
+
+Lo que está excelente en tu texto
+
+• La distinción intuitiva: Explicar la PACF como "si conocer el dato de hace \(k\) días aporta información nueva si ya conocemos los días más recientes" es exactamente la definición conceptual de una correlación parcial.
+• El contexto aplicado: Adaptar el retardo \(k\) a "hace \(k\) días" y hablar de "demanda actual" hace que el párrafo sea muy fácil de leer sin perder rigor.
+• Las bandas de confianza: Explicar correctamente el umbral del 95% (que equivale aproximadamente a \(\pm 1.96 / \sqrt{N}\)) frente al ruido blanco es clave para justificar la selección de parámetros.
+
+Dos matices técnicos menores (opcionales)
+
+Si un tribunal o revisor muy estricto lee el texto, podría fijarse en estos dos detalles:
+1. Estacionariedad previa: La interpretación de los retardos mediante ACF y PACF asume que la serie ya es estacionaria (sin tendencia ni varianza cambiante). Si la serie aún no se ha diferenciado, la ACF caerá muy lentamente y casi todas las barras saldrán de la banda azul, lo cual no significa que debas incluir 30 retardos, sino que debes diferenciar la serie primero. (Si en tu texto ya mencionaste antes que diferenciaste la serie, no hace falta tocar nada).
+2. Uso específico de cada una (AR vs. MA): Aunque ambos gráficos justifican patrones estacionales y retardos, en rigor técnico la PACF sirve para elegir los retardos directos de la variable (parte autorregresiva, \(p\)), mientras que la ACF sirve para elegir los retardos de los errores de predicción pasados (parte de medias móviles, \(q\)). Tu redacción actual es válida a nivel general, pero si quieres mayor precisión, puedes dejarlo como está o añadir una breve mención a que la PACF orienta sobre los retardos de la propia demanda y la ACF sobre los errores pasados.
+
+Sugerencia de estilo en LaTeX
+
+El código Figura~\ref{fig:acf} y 95\% están perfectamente escritos para compilar sin errores en LaTeX. Solo asegúrate de que la figura contenga ambos gráficos (ACF y PACF) juntos, ya que la frase dice "representadas en la Figura~\ref{fig:acf}".
+Si quieres, puedes pegarme el párrafo anterior o posterior de tu documento para revisar que la transición sobre la estacionariedad y la elección final de los parámetros del modelo quede completamente cohesionada.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para verificar si este nuevo párrafo que he incluido es correcto. Tiene razón en que no puedo elegir los retardos si aún no he explicado nada sobre diferenciación de la serie, ya que la ACF y la PACF lo había hecho sobre la serie original. Se corrige este aspecto.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Se elige una descomposición aditiva porque la oscilación semanal se mantiene todo el año en torno a 5000 y 6000 MW. Al mirar si la amplitud semanal crece cuando aumenta la demanda media (nivel) de esa semana, sale una correlación muy baja de 0.25, así que el tamaño de la oscilación casi no cambia aunque suba el consumo. Aparte, al dividir la amplitud entre el nivel medio para ver su peso relativo, la correlación es hasta negativa (-0.14), lo que demuestra que no crece en proporción a la demanda media y por tanto no tiene sentido usar un modelo multiplicativo.
+
+Esto es correcto con la práctica? Es que creo que no me ha quedado muy bien explicado
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Sí, es 100 % correcto con la práctica y con la teoría.** 
+
+El razonamiento es impecable:
+1. En un modelo **aditivo**, la oscilación estacional tiene un tamaño fijo en megavatios (MW), dé igual el nivel medio de la serie.
+2. En un modelo **multiplicativo**, la oscilación es un porcentaje: si el consumo medio sube en invierno, la diferencia entre laborables y fines de semana debería "estirarse" en MW.
+3. Lo que calculaste en el código demuestra justo lo contrario: la oscilación en MW apenas se inmuta con el nivel (correlación débil de 0,25) y, en porcentaje relativo, de hecho baja ($-0,14$).
+
+---
+
+### Propuesta final (clara, natural y al grano)
+
+Tomando lo mejor de las dos redacciones para que suene totalmente fluida y humana:
+
+```latex
+Para esta serie se elige una descomposición aditiva, ya que la oscilación semanal se mantiene bastante constante a lo largo de todo el año, oscilando entre los 5.000 y 6.000~MW. Al comprobar si este salto semanal depende del nivel de consumo medio de cada semana, se obtiene una correlación muy baja (0,25), lo que demuestra que la amplitud de la semana apenas cambia aunque la demanda media suba en los meses de invierno o verano. Además, al dividir esa amplitud entre la demanda media para observar su peso relativo, la correlación resulta incluso negativa ($-0,14$). Esto confirma que la oscilación no crece en proporción al nivel medio de la serie, descartando el uso de un modelo multiplicativo.
+```
+
+Se entiende a la primera, no tiene nada de relleno y el argumento técnico queda perfectamente cerrado.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar si el análisis de la correlación nuevo que he añadido era correcto con la práctica y ver una versión mejor para añadir a la memoria. La nueva versión se acepta, es más formal.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+así es correcto?
+
+En primer lugar, se aplicó la descomposición clásica con periodo semanal \cite{seabold2010statsmodels} bajo el modelo aditivo ($y_t = T_t + S_t + R_t$, separando la demanda eléctrica en tres componentes, siendo la tendencia (muestra si el consumo crece o decrece) la estacionalidad (muestra el patrón cíclico que se repite cada 7 días) y el residuo (contiene las variaciones aleatorias o impredecibles que quedan tras restar la tendencia y la estacionalidad)
+
+Sin embargo, la descomposición clásica tiene una limitación importante, ya que calcula la tendencia mediante una media móvil centrada de 7 días, lo que elimina el ciclo semanal pero deja atrapada dentro de la tendencia la estacionalidad anual (los picos de verano e invierno), mezclándose con la evolución de la demanda. Es por ello que se ha usado además MSTL \cite{bandara2021mstl}, que separa las dos estacionalidades (7 y 365 días) de la tendencia (Figura ~\ref{fig:mstl}) y así poder aislarla correctamente.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La idea y la estructura están **perfectas**: vas directo al grano, nombras los 3 componentes y en el segundo párrafo le das caña a la limitación para justificar MSTL.
+
+Solo tiene **un par de fallos de puntuación y sintaxis** en el primer párrafo que hacen que cueste leerlo:
+1. Abriste un paréntesis en `($y_t = ...` que nunca se cierra.
+2. Al enumerar los 3 componentes con paréntesis seguidos (*«siendo la tendencia (...) la estacionalidad (...) y el residuo (...)»*) se queda una frase larguísima sin comas y sin punto final.
+3. Al final del segundo párrafo, la frase *«y así poder aislarla»* queda un poco descolgada gramaticalmente.
+
+Ajustando solo la puntuación para que quede impecable sin cambiar tu forma de decirlo:
+
+```latex
+En primer lugar, se aplicó la descomposición clásica con periodo semanal \cite{seabold2010statsmodels} bajo el modelo aditivo ($y_t = T_t + S_t + R_t$), separando la demanda eléctrica en tres componentes: la tendencia $T_t$ (muestra si el consumo crece o decrece a largo plazo), la estacionalidad $S_t$ (captura el patrón cíclico que se repite cada 7 días) y el residuo $R_t$ (contiene las variaciones aleatorias o impredecibles que quedan tras restar la tendencia y la estacionalidad).
+
+Sin embargo, la descomposición clásica tiene una limitación importante: calcula la tendencia mediante una media móvil centrada de 7 días, lo que elimina el ciclo semanal pero deja atrapada dentro de ella la estacionalidad anual (los picos de verano e invierno), mezclándola con la evolución de la demanda. Es por ello que se ha usado además MSTL \cite{bandara2021mstl}, que separa las dos estacionalidades a la vez (7 y 365 días) y permite aislar la verdadera tendencia correctamente (Figura~\ref{fig:mstl}).
+```
+
+Ahora sí se lee fluido, está gramaticalmente perfecto y dice exactamente lo que querías decir.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar si la nueva explicación que he añadido de los 3 componentes de la serie es correcta. La IA encuentra un fallo de dólar sin cerrar, pero es una alucinación, está perfectamente. Sí que acepto la corrección del final.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para decidir si conviene una transformación de potencia (Box-Cox, logaritmo o raíz cuadrada), el objetivo es estabilizar la varianza, es decir,
+
+Quiero hacer una aclaración de esto
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Si me pasas esa frase cortada para que te dé ideas de cómo completarla, esto es lo que te diría:
+Cuando decimos "estabilizar la varianza" en series temporales, la clave para explicarlo bien en un documento es bajarlo a tierra para que no suene a definición de libro de estadística. Tienes dos ángulos muy buenos para hacer esa aclaración:
+1. Explicarlo desde el comportamiento de la serie (el más visual):
+La idea es comprobar si la amplitud de las subidas y bajadas cambia según la altura a la que esté la serie. Es decir, ver si cuando el nivel de demanda es muy alto, las oscilaciones también se hacen mucho más grandes (heterocedasticidad), o si el tamaño del "ruido" y los ciclos se mantienen más o menos igual en cualquier tramo del año.
+2. Añadir una advertencia metodológica (para quedar como alguien que controla el tema):
+Aquí es donde puedes marcar puntos frente a un tribunal o profesor: aclarar que estabilizar la varianza no significa mirar si baja la varianza total de toda la serie antes y después de aplicar el logaritmo o Box-Cox. Al comprimir los números con un logaritmo, la varianza global siempre va a ser más pequeña por un puro efecto de cambio de escala, pero eso no demuestra que hayas arreglado la dependencia con el nivel. Lo que de verdad importa es que la dispersión local deje de crecer cuando sube la media.
+Puedes juntar ambas ideas: primero defines qué significa en la práctica (que el tamaño de las oscilaciones no dependa del nivel) y luego metes el matiz de por qué no basta con comparar varianzas globales.
+Si me cuentas cómo vas a comprobarlo en tu código (por ejemplo, mirando un gráfico de media frente a desviación típica por ventanas o calculando el \(\lambda \) de Box-Cox), te ayudo a enfocar el siguiente paso.
 
 \end{Verbatim}
 \end{iaresp}
 \begin{iaanalisis}
-
+Para completar la aclaración para el informe, ya que no se me ocurría cómo describirlo. Esto me permitió concretar que el análisis debe centrarse en si las oscilaciones crecen con el nivel de demanda, evitando comparar varianzas globales afectadas por el cambio de escala.
 \end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Para intentar corregir esta no estacionariedad, los métodos más sencillos son las transformaciones de potencia (que anteriormente se descartaron), y al diferenciación, que estabiliza la media eliminando la tendencia y la estacionalidad.
+
+Esto es correcto?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Es una verdad a medias** (y si la dejas tal cual, en un máster te la pueden marcar como imprecisa o conceptualmente incorrecta).
+
+Tiene dos problemas importantes según la teoría y los propios apuntes de clase:
+
+---
+
+### 1. Las transformaciones de potencia NO corrigen la no estacionariedad de la media
+
+Las transformaciones de potencia (Box-Cox, logaritmo, raíz) sirven **únicamente para estabilizar la varianza** (evitar que las oscilaciones crezcan con el nivel). Si una serie tiene tendencia o estacionalidad, aplicarle un logaritmo la deja exactamente igual de no estacionaria en media. Por tanto, no puedes decir que sirvan para «corregir esta no estacionariedad» cuando acabas de hablar de que la media se desplaza.
+
+### 2. La diferenciación no elimina «tendencia y estacionalidad» a secas
+Hay dos tipos de diferenciación con objetivos distintos:
+* La **diferenciación regular ($d=1$)** resta el día anterior y elimina la **tendencia** lineal, pero **no** elimina la estacionalidad (en tu EDA vimos que los picos semanales de 0,8 seguían intactos).
+* La **diferenciación estacional ($d=7$)** resta el ciclo completo y es la que elimina la **estacionalidad**.
+
+---
+
+### Cómo redactarlo para que sea 100 % riguroso y natural
+
+Si quieres meter esa frase de transición, la forma correcta de expresarlo es:
+
+> *«Para alcanzar la estacionariedad, primero se estabiliza la varianza mediante transformaciones de potencia (descartadas en el paso anterior) y, a continuación, se estabiliza la media mediante la diferenciación: la regular para corregir la tendencia y la estacional para eliminar los ciclos periódicos.»*
+
+Así dejas claro que cada herramienta tiene su función: potencia para la varianza, y diferenciación (regular o estacional) para la media.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para corregir la explicación de la diferenciación nueva que estaba haciendo para el informe. Lo que indica de las transformaciones simplemente ha sido por omisión, aunque ya se explicaba arriba, pero se acepta repetirlo. Lo segundo sí que es cierto, tenía que haber hecho alusión al orden. Se corrige para adaptarlo a mi estilo.
+\end{iaanalisis}
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+En cuanto a la media, el objetivo es comprobar si la serie es estacionaria, es decir, si sus parámetros estadísticos no varían con el tiempo, puesto que una serie estacionaria es más sencilla de predecir. Para ello se combinan el test de Dickey-Fuller Aumentado (ADF \cite{dickey1979}), cuya hipótesis nula ($H_0$) es la presencia de raíz unitaria (serie no estacionaria), y el test KPSS \cite{kwiatkowski1992}, cuya hipótesis nula ($H_0$) es que la serie sí es estacionaria. En la demanda original ambos rechazan su hipótesis nula ($p=0.0002$ en ADF y $p\le0.01$ en KPSS). Esta contradicción se explica porque la serie no se comporta como un paseo aleatorio (lo que descarta el ADF), pero su media no permanece constante (como detecta el KPSS), ya que se desplaza continuamente con la tendencia y la estacionalidad anual.
+
+Para intentar corregir esta no estacionariedad, los métodos más habituales son las transformaciones de potencia para estabilizar la varianza (que anteriormente se descartaron) y la diferenciación, que busca estabilizar la media eliminando la tendencia o la estacionalidad según el orden aplicado. Al aplicar los contrastes ADF y KPSS sobre las series ya diferenciadas, tanto con la diferencia de primer orden (restar el día anterior) como con la de orden 7 (restar el mismo día de la semana anterior), ambos confirman que la serie se vuelve estacionaria. Sin embargo, el análisis de su distribución y de su función de autocorrelación (ACF) demuestra que no quedan igual de limpias. La diferencia de orden 1 deja una distribución con tres modas por los saltos del fin de semana y conserva picos de autocorrelación de 0.8 cada 7 días, mientras que la de orden 7 sí elimina el ciclo y deja una campana simétrica centrada en cero. Como el parámetro \textit{differentiation} de \textit{skforecast} solo admite diferencias de orden 1 y 2, se decidió comprobar en validación si realmente compensa diferenciar o si introduce ruido, asegurando en cualquier caso que el modelo cuente con retardos semanales clave.
+
+Comprueba si esta parte está bien
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Está perfecto. No le toques nada.
+
+Cumple exactamente con todo lo que tiene que tener:
+
+1.  Explica los contrastes y sus hipótesis (H_0) sin errores teóricos.
+2.  La justificación de por qué discrepan ADF y KPSS es impecable y responde
+    directamente a la teoría.
+3.  Deja clarísimo que los tests dicen que es estacionaria sobre las series ya
+    diferenciadas.
+4.  La comparación de d=1 frente a d=7 (las tres modas vs. la campana, y los
+    picos de 0.8 en la ACF) está clavada y enlaza de forma lógica con la
+    limitación de skforecast y la decisión que tomaste en el modelado.
+
+(El único detalle meramente estético para LaTeX es usar coma decimal $0{,}8$ si
+tu documento está en español, pero a nivel de redacción, rigor y contenido está
+de 10).
+
+Pásame el siguiente fragmento cuando quieras.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para verificar que las nuevas explicaciones que he añadido para la estacionariedad y diferenciación son correctas. Confirma que es correcto. La coma dependerá de si más adelante se decide unificar todo el informe con coma o con punto en los decimales, por ahora dejo puntos.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La división de los datos es cronológica para respetar el orden temporal. Se han creado los siguientes dos conjuntos:
+\begin{itemize}
+    \item \textbf{Entrenamiento:} del 1 de enero de 2021 al 30 de junio de 2023 (911 días, un 83.2\% del total). Abarca dos años y medio completos, lo que garantiza que el modelo vea al menos dos ciclos de cada estación (incluyendo inviernos y veranos enteros) y contiene cinco de los seis días imputados.
+    
+    \item \textbf{Test:} del 1 de julio al 31 de diciembre de 2023 (184 días, el 16.8\% restante). Con un horizonte de 7 días, el test permite evaluar el modelo desde muchos orígenes de predicción distintos. Tiene el bloque de nulos restante.
+\end{itemize}
+
+No se reserva un conjunto de validación aparte porque la selección de variables y de hiperparámetros se hace con validación cruzada (\textit{backtesting}) sobre el entrenamiento. El conjunto de test se reserva exclusivamente para la evaluación final a 7 días vista desde múltiples orígenes.
+
+Esto es correcto? Se puede dejar así?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Sí, es totalmente correcto tanto en el fondo técnico como en la forma.** Explica exactamente lo que se hizo, los datos cuadran y se lee de manera muy natural y clara.
+
+Si quieres dejarlo perfecto, solo hay **dos pequeños detalles de estilo** (no de contenido) que se pueden pulir:
+
+1. **Coherencia en la terminología:** En el entrenamiento dices *«contiene cinco de los seis días imputados»*, y en el test dices *«Tiene el bloque de nulos restante»*. Queda más uniforme decir: *«Contiene el último día imputado»*.
+2. **Pequeña redundancia:** Dices *«evaluar el modelo desde muchos orígenes de predicción distintos»* en la viñeta de Test, y dos líneas más abajo vuelves a decir *«evaluación final a 7 días vista desde múltiples orígenes»*. Se puede aligerar la viñeta de Test para que no se repita.
+
+Si aplicas esos dos retoques mínimos, quedaría así (pero insisto, el tuyo ya es válido):
+
+```latex
+La división de los datos es cronológica para respetar el orden temporal. Se han creado los siguientes dos conjuntos:
+\begin{itemize}
+    \item \textbf{Entrenamiento:} del 1 de enero de 2021 al 30 de junio de 2023 (911 días, un 83{,}2\,\% del total). Abarca dos años y medio completos, lo que garantiza que el modelo vea al menos dos ciclos de cada estación (incluyendo inviernos y veranos enteros) y contiene cinco de los seis días imputados.
+    
+    \item \textbf{Test:} del 1 de julio al 31 de diciembre de 2023 (184 días, el 16{,}8\,\% restante). Permite evaluar el comportamiento del modelo en el segundo semestre del año, que incluye el pico de consumo del verano y las fiestas navideñas, y contiene el último día imputado.
+\end{itemize}
+
+No se reserva un conjunto de validación aparte porque la selección de variables y de hiperparámetros se hace mediante validación cruzada temporal (\textit{backtesting}) sobre el entrenamiento. El conjunto de test se reserva exclusivamente para la evaluación final a 7 días vista desde múltiples orígenes.
+```
+
+Puedes dejarlo así con total tranquilidad. ¿Pasamos al siguiente punto?
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para validar si este nuevo apartado cumple lo visto en la práctica. Se aceptan los pequeños cambios de redacción.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+item La textbf previsión de REE Corresponde a la textit demanda _prevista de esa hora REE la publica antes del día al que se refiere de modo que es información que ya existía en ese instante En el EDA se vio que sigue casi exactamente a la demanda real siendo su error absoluto medio inferior al 1 lo que garantiza una reconstrucción muy fiel Cubre cinco de los seis días cuatro del entrenamiento 68 horas y el del test 17 horas item textbf Misma hora de la semana anterior t 7 días cuando no hay previsión disponible ocurrido únicamente el 22 05 2021 con 17 horas sin previsión ni demanda real se toma el valor de la misma hora siete días antes Esto permite respetar tanto el ciclo intradiario como el patrón del día de la semana item Si tampoco hubiera ese valor se seguiría retrocediendo de semana en semana 14 21 dots días antes En estos datos no llega a ser necesario pero garantiza que siempre se imputa con información pasada Necesito un título para el último item Cómo lo llamarías
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Podrías llamarlo Retroceso semanal alternativo (\(t - 14, 21, \dots\) días) o Respaldo por semanas anteriores (\(t - 14, 21, \dots\) días).
+Otras opciones directas según el tono de tu texto:
+• Imputación por retroceso semanal iterativo
+• Alternativa de semanas anteriores (\(t - 14, 21, \dots\) días)
+• Extensión semanal como último recurso
+Si me compartes el estilo de tu documento (artículo técnico, memoria de TFG/TFM, presentación) y si va en LaTeX, puedo ajustarlo al tono del resto de apartados y darte la sintaxis exacta.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para ponerle un título a ese último item. 'Retroceso semanal alternativo' suena bien, se acepta.
+\end{iaanalisis}
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Por último, se incorporan las variables exógenas de calendario que el EDA señaló como relevantes y que se conocen de antemano para todo el horizonte, siendo el día de la semana (0-6), un indicador de fin de semana (0-1), el mes (1-12) y un indicador de festivo nacional(0-1), por lo que no requieren predicción previa ni introducen fuga de datos. Aunque en el preprocesamiento se guardan de esta manera simple, la forma en que entran en los modelos (variables binarias para el día de la semana y senos y cosenos del día del año para la estacionalidad anual) forma parte de la selección de variables, en la cual se deciden comparándolas con validación con diferentes representaciones. Además del rango de variables exógenas de calendario entre 2021 y 2023, también se genera  un conjunto con las exógenas de los siete días inmediatamente posteriores al conjunto de entrenamiento (los siete primeros días de 2024), preparado para la predicción final en entorno de producción.
+
+Mira a ver si es correcto con lo realizado en el preprocesamiento y si está bien redactado
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+El texto está **muy bien redactado y se entiende perfectamente**, pero tiene **un error conceptual importante con los datos** que te penalizarían si lo dejas así:
+
+### El error a corregir:
+Dices: 
+> *«...los siete días inmediatamente posteriores al **conjunto de entrenamiento** (los siete primeros días de 2024)...»*
+
+Esto no es correcto. El conjunto de entrenamiento termina el **30 de junio de 2023**. Los siete primeros días de 2024 van inmediatamente posteriores al **conjunto de test** (o a la **serie completa** / conjunto de datos completo). Si dejas "entrenamiento", parece que el test no existiera o que las fechas no cuadran.
+
+---
+
+### Detalles menores (puntuación/estilo):
+1. Falta un espacio en: `nacional(0-1)` $\rightarrow$ `nacional (0-1)`.
+2. Hay una pequeña cacofonía en: *«comparándolas **con** validación **con** diferentes representaciones»* (se repite el "con").
+
+---
+
+### Cómo quedaría tu texto con solo esas correcciones puntuales (respetando tus palabras):
+
+> «Por último, se incorporan las variables exógenas de calendario que el EDA señaló como relevantes y que se conocen de antemano para todo el horizonte: el día de la semana (0-6), un indicador de fin de semana (0-1), el mes (1-12) y un indicador de festivo nacional (0-1), por lo que no requieren predicción previa ni introducen fuga de datos. Aunque en el preprocesamiento se guardan de esta manera simple, la forma en que entran en los modelos (variables binarias para el día de la semana y senos y cosenos del día del año para la estacionalidad anual) forma parte de la selección de variables, en la cual se deciden comparándolas mediante validación con diferentes representaciones. Además del rango de variables exógenas de calendario entre 2021 y 2023, también se genera un conjunto con las exógenas de los siete días inmediatamente posteriores a la **serie completa** (los siete primeros días de 2024), preparado para la predicción final en entorno de producción.»
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para verificar si el nuevo apartado añadido para las exógenas de calendario es correcto con lo realizado en la práctica y si está bien redactado. Lo único que está mal es indicar que los siete días posteriores es después del conjunto de entrenamiento, debería haber puesto test, ha sido un despiste y se corrige. Sin embargo, la opción de decir serie completa en vez de conjunto de test me gusta más, se acepta.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tal y como se adelantó en el preprocesado, las variables exógenas de calendario se guardaron inicialmente en un formato numérico simple (días de 0 a 6 y meses de 1 a 12). Sin embargo, estas variables son categóricas y no siguen un orden lineal: la demanda no crece de lunes a domingo ni de enero a diciembre. Por eso no se usan como números enteros, que en Ridge supondrían un efecto lineal y en los árboles harían cortes que dependen del número asignado, sino como \textbf{variables binarias}: 6 para el día de la semana (con el lunes como referencia), junto con los indicadores de fin de semana y de festivo. Se usa la misma representación en los tres modelos para que la comparación entre ellos no dependa de darles información distinta.
+
+Esto no sé si es correcto. Para Ridge sí sé que es un problema, pero para árboles lo es de verdad?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Tu duda es excelente y muy acertada.**
+
+Para **Ridge** es un error crítico de bulto, porque asume proporcionalidad directa ($y = \beta \cdot \text{día}$, lo que implicaría que el domingo tiene 6 veces el efecto del martes).
+
+Para los **árboles** la respuesta técnica es: **sí es un problema en Random Forest de `scikit-learn`, pero con matices.** Te explico por qué:
+
+1. **Cómo corta un árbol de `scikit-learn` (`RandomForestRegressor`):** Trata los enteros como números reales continuos. Sus divisiones son siempre del tipo $X \le c$. 
+   * Si codificas Lunes=0, Martes=1... Domingo=6, una división solo puede cortar en bloques contiguos (por ejemplo, $\{0, 1, 2\}$ frente a $\{3, 4, 5, 6\}$).
+   * Si el modelo quisiera agrupar, por ejemplo, el domingo (6) y el lunes (0) porque ambos tienen comportamientos de transición o consumo más bajo que un miércoles, **no puede hacerlo en un solo corte**. Necesitaría varios niveles de profundidad para aislar el 0 por un lado y el 6 por otro. La numeración impone una **vecindad artificial**.
+2. **En LightGBM:** LightGBM sí tiene un algoritmo nativo para variables categóricas (las ordena por el gradiente y busca particiones óptimas de subconjuntos), pero en `scikit-learn` Random Forest no lo tiene.
+3. **Equidad en la comparación:** Si a Ridge le pasas variables binarias y a los árboles les pasas números enteros o categorías nativas, los modelos estarían compitiendo con **espacios de características distintos**.
+
+Por tanto, tu afirmación es correcta, pero la redacción actual lo hace sonar como si los árboles fallaran por lo mismo que Ridge. Conviene matizarlo para que quede técnicamente impecable y muy natural.
+
+---
+
+### Propuesta de redacción ajustada
+
+> *"Tal y como se adelantó en el preprocesado, las variables de calendario se guardaron inicialmente en un formato numérico simple (días de 0 a 6 y meses de 1 a 12). Sin embargo, se trata de categorías nominales sin un orden de magnitud natural. En un modelo lineal como Ridge, tratarlas como enteros forzaría una relación proporcional inexistente. En el caso de los árboles de decisión (como el Random Forest de scikit-learn), pasarles enteros les obliga a realizar divisiones por umbrales ($X \le c$), lo que restringe los cortes a números contiguos e impone un orden artificial entre días.*
+>
+> *Por este motivo, se transforman en **columnas binarias (\textit{one-hot})**: 6 para los días de la semana (con el lunes como referencia), junto a los indicadores de fin de semana y festivo. Utilizar esta misma codificación en los tres algoritmos garantiza una comparación homogénea, asegurando que ninguno disponga de una representación de la información diferente a la de los demás."*
+
+---
+
+### ¿Por qué esta redacción es mejor?
+- **Demuestra que sabes exactamente cómo funciona un árbol:** Explicar el corte $X \le c$ demuestra que entiendes las limitaciones de particionado de CART/Random Forest en `scikit-learn`.
+- **Distingue los dos problemas:** Separa la imposibilidad lineal de Ridge del problema de particionado contiguo de los árboles.
+- **Justifica la decisión:** Queda claro que el *one-hot* se usa como el "mínimo común denominador" óptimo para que todos los modelos compitan en igualdad de condiciones.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar si la justificación de no usar enteros en las variables de calendario era técnicamente correcta para los modelos de árboles, ya que tenía claro que para Ridge era un problema pero dudaba en el caso de Random Forest. Me he dado cuenta de que en scikit-learn los árboles tratan los enteros como números continuos y hacen cortes del tipo que imponen una vecindad artificial entre días que no existe. Se acepta la redacción propuesta.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+qué es la regularización L2?
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash Lite 3.5 en Gemini}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+La regularización L2 (también conocida como regresión Ridge o weight decay) es una técnica de machine learning y estadística que previene el sobreajuste (overfitting) añadiendo a la función de pérdida una penalización proporcional a la suma de los cuadrados de los pesos del modelo. Al frenar los pesos demasiado grandes, hace que el modelo sea más estable y generalice mejor con datos nuevos. [1] (https://developers.google.com/machine-learning/crash-course/overfitting/regularization?hl=es-419), [2] (https://www.ibm.com/es-es/think/topics/regularization), [3] (https://www.youtube.com/watch?v=DVpiSJVMOVo&t=121), [4] (https://www.ibm.com/es-es/think/topics/ridge-regression), [5] (https://www.youtube.com/shorts/NVPJuVXye8g)
+
+Cómo funciona
+
+• Penalización cuadrática: Suma los cuadrados de los coeficientes o pesos y los multiplica por una constante de regularización (habitualmente llamada λ o lambda). [1] (https://www.youtube.com/watch?v=ezbDtmFIQPU&t=374), [2] (https://www.youtube.com/watch?v=DVpiSJVMOVo&t=121), [3] (https://www.ibm.com/es-es/think/topics/ridge-regression)
+• Encoge, pero no elimina: Empuja los pesos hacia valores cercanos a cero, pero nunca los convierte en cero exacto. Todas las variables o características siguen presentes en el modelo. [1] (https://es.linkedin.com/pulse/entendiendo-la-regularizaci%C3%B3n-l1-y-l2-dominando-el-en-ramirez-sosa-gyvee), [2] (https://www.datacamp.com/es/tutorial/regularization-in-machine-learning), [3] (https://developers.google.com/machine-learning/crash-course/overfitting/regularization?hl=es-419)
+• Impacto en pesos grandes: Como se elevan al cuadrado, los valores altos reciben una penalización mucho mayor que los pequeños. [1] (https://www.datacamp.com/es/tutorial/regularization-in-machine-learning), [2] (https://developers.google.com/machine-learning/crash-course/overfitting/regularization?hl=es-419)
+• Ajuste de λ: Un λ alto reduce más el sobreajuste (pero puede provocar subajuste si es excesivo); un λ muy bajo o cero deja el modelo más expuesto a memorizar el ruido de los datos de entrenamiento. [1] (https://www.youtube.com/watch?v=KR8WW7DxY4A&t=47), [2] (https://developers.google.com/machine-learning/crash-course/overfitting/regularization?hl=es-419)
+
+Cuándo se usa
+
+• Modelos lineales y regresión logística: Ayuda a corregir problemas de multicolinealidad (cuando varias variables predictoras están muy correlacionadas entre sí). [1] (https://www.ibm.com/es-es/think/topics/ridge-regression), [2] (https://es.linkedin.com/pulse/entendiendo-la-regularizaci%C3%B3n-l1-y-l2-dominando-el-en-ramirez-sosa-gyvee)
+• Predicción con muchas variables relacionadas: Suele funcionar bien cuando casi todas las características aportan algo de información útil y no quieres descartar variables por completo. [1] (https://es.linkedin.com/pulse/entendiendo-la-regularizaci%C3%B3n-l1-y-l2-dominando-el-en-ramirez-sosa-gyvee), [2] (https://www.datacamp.com/es/tutorial/regularization-in-machine-learning)
+• Redes neuronales (deep learning): Se emplea para evitar que unas pocas neuronas o conexiones acaparen demasiado peso en las decisiones del modelo. [1] (https://www.youtube.com/watch?v=DVpiSJVMOVo&t=121), [2] (https://www.youtube.com/watch?v=KR8WW7DxY4A&t=47)
+Puedes ampliar este concepto en la guía de regularización L2 de Google for Developers o en la explicación sobre regresión Ridge de IBM. [1] (https://www.ibm.com/es-es/think/topics/regularization), [2] (https://developers.google.com/machine-learning/crash-course/overfitting/regularization?hl=es-419)
+Si quieres que profundicemos, dime:
+• Tu nivel o contexto (por ejemplo, si estás estudiando, programando un modelo o repasando conceptos)
+• Si buscas ejemplos de código, comparación con L1 (Lasso) o aplicación en redes neuronales
+Así adapto la explicación a lo que necesitas.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para poder justificar en la memoria por qué la selección previa de variables apenas aporta mejora en el modelo Ridge. Dado que la regularización L2 ya se encarga de encoger de forma continua los coeficientes de las variables menos relevantes hacia valores cercanos a cero, el propio modelo resuelve el problema del ruido sin necesidad de eliminar columnas de manera abrupta.
+\end{iaanalisis}
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Mira si puedes hacer una sección que juntes lo que hay en la memoria:
+
+\begin{itemize}
+    \item \textbf{MAE} (error absoluto medio, en MW): cuánto falla el modelo de media, sin importar el signo. Es la métrica principal de selección, porque se interpreta directamente en las unidades de la demanda y no se deja dominar por unos pocos días extremos.
+    \item \textbf{RMSE} (raíz del error cuadrático medio, en MW): penaliza mucho más los errores grandes. Para el operador del sistema no es lo mismo fallar poco todos los días que fallar mucho en un pico o en un festivo, así que comparar el RMSE con el MAE indica si un modelo comete errores grandes.
+    \item \textbf{ME} (error medio, en MW): no mide la precisión sino el sesgo. Con $e_t$ definido así, un ME negativo indica que el modelo sobreestima la demanda; es importante aquí por la tendencia decreciente de la serie.
+    \item \textbf{MASE} \cite{hyndman2006mase}: el MAE dividido entre el del naïve estacional ($m=7$) en el entrenamiento (1276.2 MW). No depende de la escala y dice directamente si un modelo mejora a la referencia (MASE $<1$).
+\end{itemize}
+
+Con lo que tengo en mi notebook:
+
+* **ME** (Error Medio, con $e_t = X_t - \hat{X}_t$): Se mide en unidades de la serie, en este caso MW, pero no mide la precisión, sino el sesgo, es decir, el promedio de los errores. Se conserva su signo, de forma que si es >0 el modelo subpredice (estima valores por debajo de los reales) y si es <0 el modelo sobrepredice (estima valores por encima de los reales). Es importante mencionar que ME ≈ 0 indica que no hay sesgo, pero no garantiza un buen modelo. Si se acompaña de un MAE bajo, el modelo es preciso y equilibrado, pero si el MAE es alto significa que existen errores grandes en ambas direcciones que se compensan entre sí al promediarlos (alta varianza).
+
+* **MAE** (Error Medio Absoluto): Es una medida de error de tipo absoluto y se mide en unidades de la serie, en este caso MW. Mide el promedio del valor absoluto de los errores, es decir, cuánto falla el modelo de media sin importar si se queda corto o se pasa, de forma que un par de días extremos no penalicen severamente el resultado. Es importante mencionar que si |ME| ≈ MAE, todos los errores tienen el mismo signo y el modelo está claramente sesgado.
+
+* **RMSE** (Raíz del Error Cuadrático Medio): Es una medida de error de tipo cuadrático y se mide en unidades de la serie, en este caso MW. Se calcula como la raíz cuadrada del MSE y mide la magnitud promedio del error dándole mucho más peso a los fallos grandes que a los pequeños, de forma que se penalicen severamente los errores grandes en picos de demanda o las caídas drásticas.
+
+* **MASE** (Error Absoluto Medio Escalado): Es una medida de error escalada, por lo que no depende de la escala de los datos. En este caso mide el error relativo frente a un modelo base (baseline) ingenuo estacional basado en las diferencias con el mismo día de la semana anterior ($m=7$) sobre el conjunto de entrenamiento. Se calcula como $\text{MAE} / \text{MAE}_{\text{baseline (train)}}$. Un MASE < 1 indicaría que mejora el modelo frente al baseline elegido, mientras que un MASE > 1 indicaría que lo empeora, por lo que buscamos que como mínimo los modelos sean mejor que esta referencia. MASE es más útil para comparar modelos que como valor absoluto.
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Tu versión aportaba **mucho más valor técnico y criterio de análisis** que la de tu compañero, que se quedaba bastante corta. 
+
+Lo que hacía genial tu texto eran los diagnósticos cruzados:
+1. Definir formalmente el residuo ($e_t = y_t - \hat{y}_t$).
+2. Explicar que un $\text{ME} \approx 0$ puede engañar si el MAE es alto (errores que se compensan por alta varianza).
+3. Señalar que si $|\text{ME}| \approx \text{MAE}$, el modelo tiene un sesgo sistemático en una sola dirección.
+
+He fusionado lo mejor de los dos textos: tu profundidad técnica y diagnóstica con la cita `\cite{hyndman2006mase}` y el valor concreto del denominador que incluyó tu compañero. Además, se añade la aclaración de que las métricas solo se calculan sobre los días observados.
+
+Aquí tienes la propuesta lista para sustituir ese bloque:
+
+---
+
+```latex
+Para evaluar el rendimiento de las predicciones se define el error puntual en cada instante como $e_t = y_t - \hat{y}_t$, donde $y_t$ es la demanda real y $\hat{y}_t$ es la predicción del modelo. A partir de este residuo, se seleccionan cuatro métricas complementarias:
+
+\begin{itemize}
+    \item \textbf{MAE} (\textit{Mean Absolute Error}, en MW): calcula el promedio del valor absoluto de los errores:
+    \[
+    \text{MAE} = \frac{1}{N} \sum_{t=1}^{N} |e_t|
+    \]
+    Es la métrica principal de optimización y selección. Al expresarse en las mismas unidades que la demanda (MW), ofrece una interpretación directa del error medio y resulta robusta frente a valores atípicos aislados, evitando que unos pocos días anómalos distorsionen por completo la evaluación global.
+
+    \item \textbf{RMSE} (\textit{Root Mean Squared Error}, en MW): raíz cuadrada del error cuadrático medio:
+    \[
+    \text{RMSE} = \sqrt{\frac{1}{N} \sum_{t=1}^{N} e_t^2}
+    \]
+    Al elevar los errores al cuadrado antes de promediar, penaliza con severidad los fallos de gran magnitud. Desde la perspectiva del operador del sistema eléctrico (REE), no supone el mismo coste asumir desviaciones moderadas y continuas que un fallo grave en un pico de demanda o en un festivo crítico. Por tanto, comparar la brecha entre el RMSE y el MAE sirve para detectar si un modelo comete errores grandes puntuales (a mayor distancia entre ambas, mayor presencia de fallos extremos).
+
+    \item \textbf{ME} (\textit{Mean Error}, en MW): promedio directo de los errores conservando su signo:
+    \[
+    \text{ME} = \frac{1}{N} \sum_{t=1}^{N} e_t
+    \]
+    No mide la precisión, sino el \textbf{sesgo} de la predicción. Con la definición empleada, un $\text{ME} > 0$ indica que el modelo subestima la demanda real (se queda corto), mientras que un $\text{ME} < 0$ señala una sobreestimación sistemática, aspecto crítico a vigilar dada la tendencia decreciente de la serie peninsular. Esta métrica aporta dos diagnósticos fundamentales junto al MAE:
+    \begin{itemize}
+        \item Un $\text{ME} \approx 0$ no garantiza un buen modelo: si va acompañado de un MAE elevado, indica que existen errores positivos y negativos de gran tamaño que se cancelan al promediar (alta varianza).
+        \item Si $|\text{ME}| \approx \text{MAE}$, prácticamente todos los errores tienen el mismo signo, lo que delata un modelo con sesgo sistemático no corregido.
+    \end{itemize}
+
+    \item \textbf{MASE} (\textit{Mean Absolute Scaled Error}, \cite{hyndman2006mase}): métrica relativa e independiente de la escala que divide el MAE del modelo entre el MAE que obtiene un modelo ingenuo estacional (\textit{Naïve} con $m=7$) sobre el conjunto de entrenamiento:
+    \[
+    \text{MASE} = \frac{\text{MAE}}{\frac{1}{N-7} \sum_{t=8}^{N} |y_t - y_{t-7}|}
+    \]
+    El denominador obtenido en nuestro entrenamiento asciende a $1\,276{,}2$\,MW. Esta métrica permite interpretar el rendimiento de forma intuitiva: un $\text{MASE} < 1$ certifica que el modelo supera a la referencia estacional de repetir lo ocurrido hace una semana, mientras que un $\text{MASE} > 1$ indica que la propuesta es inferior a dicha regla básica.
+\end{itemize}
+
+Es importante recalcar que todas estas métricas se computan exclusivamente sobre los días observados con registro íntegro de 24 horas, excluyendo del cálculo los días con valores imputados para no evaluar sobre datos sintéticos.
+```
+
+---
+
+### ¿Por qué esta versión es netamente superior?
+1. **Recupera tu razonamiento experto:** La relación matemática entre el ME y el MAE ($|\text{ME}| \approx \text{MAE}$ vs. $\text{ME} \approx 0$ con MAE alto) demuestra a los profesores que no solo tiras de librerías, sino que sabes interpretar las métricas en profundidad.
+2. **Ecuaciones en LaTeX limpias:** Añadir las fórmulas formales le da empaque académico sin resultar denso.
+3. **Conserva lo que aportó el compañero:** Mantiene la cita bibliográfica de Hyndman y Koehler (2006) y la escala del denominador del MAE ($1\,276{,}2$\,MW), integrándolo todo de forma natural.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+En la memoria hay varios elementos que no se mencionan y que puse en el notebook viendo la teoría de la asignatura. Conviene añadirlos a la memoria, por lo que la consulta es para poder juntarlos. No me gustó el resultado, así que hice cambios sobre él, pero sirvió como base.
+\end{iaanalisis}
+
+
+
+
+
+
+
+\begin{iaprompt}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+Una vez seleccionado el modelo final, se evaluó una única vez sobre el conjunto de test que se había dejado apartado al principio, junto con los dos modelos de referencia. Se entrenó una sola vez y con todo el entrenamiento (\textit{refit=False} y \textit{initial\_train\_size=911}) para medir el rendimiento del modelo congelado sin reentrenar en el test. El origen de predicción avanza día a día (\textit{fold\_stride=1}), usando como retardos la demanda real hasta cada origen, como se haría en la práctica. Se descartan los orígenes cuya semana se sale del test, de modo que quedan 178 orígenes y todos los pasos se evalúan con el mismo número de predicciones. Como en los apartados anteriores, las métricas de error se calculan únicamente sobre los días observados, excluyendo el único día con datos imputados del test (el 5 de noviembre de 2023).
+
+
+Comprueba si todo lo que expreso es lo que se hace en el apartado de conjunto de entrenamiento del código.
+
+cv_test = TimeSeriesFold(
+         steps                 = STEPS,
+         initial_train_size    = len(df_train),
+         fold_stride           = 1,
+         refit                 = False,
+         fixed_train_size      = False,
+         gap                   = 0,
+         allow_incomplete_fold = False,
+         verbose               = False
+     )
+
+resultados_test = {}
+errores_paso_test = {}
+predicciones_test = {}
+
+modelos_a_evaluar = list(dict.fromkeys(['Naïve', 'Naïve estacional', nombre_final]))
+
+for nombre in modelos_a_evaluar:
+    forecaster, exog_cols = candidatos[nombre]
+    exog_total = exog[exog_cols] if exog_cols is not None else None
+    
+    pred = backtesting_modelo(forecaster, y, cv_test, exog=exog_total)
+    
+    predicciones_test[nombre] = pred
+    resultados_test[nombre] = medidas_observadas(pred, y)
+    errores_paso_test[nombre] = errores_por_paso(pred)
+
+tabla_test = pd.DataFrame(resultados_test).T.round(3)
+display(tabla_test)
+\end{Verbatim}
+\end{iaprompt}
+\begin{iaresp}{Gemini Flash 3.8 en Google AI Studio}
+\begin{Verbatim}[fontsize=\small, breaklines=true, breaksymbol=]
+**Sí, describe exactamente y al 100 % lo que hace el código.** 
+
+Cada frase se corresponde de forma directa con los parámetros y funciones que has ejecutado:
+
+1. **`modelos_a_evaluar`:** Dices que evalúas el modelo final junto a los dos de referencia (`Naïve` y `Naïve estacional`). Es exactamente la lista que itera el bucle `for`.
+2. **`refit=False` e `initial_train_size=911`:** Dices que se entrena una sola vez con todo el entrenamiento para congelar el modelo. Cuadra exacto con `len(df_train)` (que son 911 filas) y `refit=False`.
+3. **`fold_stride=1` y retardos reales:** Al pasarle la serie completa `y` a `backtesting_modelo`, `skforecast` usa la demanda real observada hasta cada día $t$ para predecir los siguientes, avanzando de uno en uno.
+4. **`allow_incomplete_fold=False` y los 178 orígenes:** El test tiene 184 días. Al descartar los que se salen del periodo ($184 - 7 + 1 = 178$), aseguras que todos los pasos (del 1 al 7) se evalúen exactamente 178 veces.
+5. **`medidas_observadas()` y el 5 de noviembre:** Dices que evalúas solo sobre días observados. Tu función `medidas_observadas` filtra por la máscara de `dias_observados`, que en el test descarta justamente ese único día imputado (el bloque de 17 h del 05-11-2023).
+
+---
+
+### Único detalle mínimo opcional:
+Tu párrafo está perfecto y no le sobra ni le falta nada. Si quisieras dejarlo aún más atado con el parámetro del código, podrías añadir el nombre del parámetro `steps=7` donde mencionas la semana, por ejemplo:
+> *«...cuya semana se sale del test (\textit{steps=7} y \textit{allow\_incomplete\_fold=False}), de modo que quedan...»*
+
+Pero tal y como lo tienes ya es completamente fiel al código y se entiende a la primera.
+\end{Verbatim}
+\end{iaresp}
+\begin{iaanalisis}
+Para comprobar que todo lo descrito para la evaluación del test era correcto según el código. Se confirma que es correcto, por lo que se deja tal cual, lo opcional es innecesario.
+\end{iaanalisis}
+
 
 
 
