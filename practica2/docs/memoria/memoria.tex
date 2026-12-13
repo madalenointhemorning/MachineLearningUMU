@@ -1,8 +1,7 @@
 \documentclass[journal,onecolumn]{IEEEtran}
-\usepackage[spanish,es-noshorthands,es-tabla]{babel}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{icomma}
+\usepackage{algorithmic}
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
@@ -13,7 +12,6 @@
 
 % Las figuras se toman directamente de practica2/figuras (las genera 01_eda.ipynb)
 \graphicspath{{../../figuras/}}
-\renewcommand{\IEEEkeywordsname}{Palabras clave}
 
 \begin{document}
 
@@ -26,56 +24,56 @@
 \maketitle
 
 \begin{abstract}
-% TODO: redactar al final, cuando estén los resultados del modelado y de test.
-En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para los siete días siguientes, a partir de los datos horarios de demanda y precios y de la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023.
+En este trabajo se aborda la predicción de la demanda eléctrica diaria del sistema peninsular español para un horizonte de siete días, empleando los registros horarios de demanda y precios y la generación diaria por tecnología publicados por Red Eléctrica de España entre 2021 y 2023. A partir de un análisis exploratorio se detectó una estacionalidad semanal ($m=7$) y un patrón anual con dobles picos en invierno y verano junto a una leve tendencia decreciente, además de confirmarse que la serie no es estacionaria en media, aunque la diferenciación de primer orden rompía el patrón semanal y distorsionaba la estructura de la serie. Por ello, en el preprocesado se imputaron los huecos antes de pasar a la escala diaria (recurriendo a la previsión de la demanda de REE y al registro de la misma hora y día de la semana anterior), se crearon variables exógenas de calendario y se reservaron los días observados para evaluar únicamente sobre datos reales. Mediante un esquema de \textit{backtesting} por ventana expansiva en \textit{skforecast} se evaluaron tres modelos (Ridge, Random Forest y LightGBM) bajo estrategias recursivas y directas, tomando el naïve estacional como modelo de referencia. Después de una búsqueda rigurosa de hiperparámetros, el modelo final fue un LightGBM recursivo con 7 retardos y 12 variables exógenas de calendario (día de la semana, fin de semana, festivos y dos pares de armónicos de Fourier para el ciclo anual), logrando en el conjunto de test un MAE de 866.3 MW y un MASE de 0.68 frente a los 1444.2 MW y 1.13 del naïve estacional, además de un sesgo prácticamente nulo (-28.6 MW) y sin sobreajuste.
 \end{abstract}
 
 \begin{IEEEkeywords}
 Series temporales, demanda eléctrica, predicción multipaso, estacionalidad, skforecast.
 \end{IEEEkeywords}
 
-
 \section{Introducción}
+
 \IEEEPARstart{R}{ed} Eléctrica de España (REE) es el operador del sistema eléctrico y publica de forma abierta la demanda, los precios del mercado y la generación por tecnología \cite{ree_redata}. Disponer de una predicción fiable de la demanda a una semana vista permite planificar qué centrales se programan, comprar energía con antelación y anticipar situaciones de tensión en la red.
 
-El objetivo de esta práctica es construir un modelo que, con la información disponible hasta un día $t$, prediga la demanda real diaria de los siete días siguientes ($t+1,\dots,t+7$) \cite{enunciado2026}. Se trata, por tanto, de un problema de regresión sobre una serie temporal con un horizonte de predicción multipaso, en el que el modelo debe poder usarse en la práctica: al predecir solo se puede utilizar la información que realmente existe en el día $t$.
+El objetivo de este trabajo es construir y evaluar un modelo que, a partir de la información disponible hasta un día $t$, prediga la demanda real diaria de los 7 días siguientes ($t+1, \dots, t+7$) en el sistema peninsular español \cite{enunciado2026}. Como el modelo debe poder utilizarse en un entorno real, no podemos usar información del futuro para evitar una fuga de datos (\textit{data leakage}). Esto hace que variables como el precio o la generación eléctrica no puedan incorporarse como variables exógenas futuras para esos 7 días al no estar disponibles en el momento de la predicción (aunque el modelo final elegido se apoya únicamente en el histórico de la propia demanda y en las variables de calendario conocidas de antemano).
 
-Para ello, primero se realiza un análisis exploratorio de los datos (EDA) que describe la serie objetivo y revisa la calidad de los datos. De este análisis salen las decisiones del preprocesado, las variables candidatas y la referencia que deben superar los modelos, que se entrenan y comparan con la librería \textit{skforecast} \cite{skforecast}.
+Para ello, primero se llevó a cabo un análisis exploratorio de los datos (EDA) que estudia las características principales de la serie objetivo, tales como su estacionalidad semanal, su tendencia o sus picos estacionales en invierno o verano. Este análisis sirvió también para detectar problemas en los datos y tomar decisiones en la fase de preprocesamiento.
 
-% TODO: completar con el resumen de modelos y del esquema de validación cuando estén cerrados.
+Con la serie limpia, se compararon tres modelos con diferente complejidad, siendo un modelo lineal basado en regularización $L2$ (Ridge) y dos métodos basados en árboles (Random Forest y LightGBM). Para cada uno de ellos se contrastaron las estrategias multipaso directa y recursiva, comprobando además si añadir los retardos del precio y de la generación mejoraba los resultados frente a utilizar únicamente retardos de la demanda y variables de calendario (festivos, fines de semana y armónicos de Fourier para el ciclo anual, los cuales se determinaron a través de otro estudio comparativo). Todos los modelos se compararon frente a un modelo de referencia base, siendo el naïve estacional.
 
+La validación se diseñó mediante \textit{backtesting} con ventana expansiva y reentrenamiento sobre los dos primeros años y medio de datos (2021 a junio de 2023), reservando el segundo semestre de 2023 como conjunto de test para la evaluación final. Tras ajustar los hiperparámetros de cada opción mediante una búsqueda en rejilla (con \textit{grid search}), el modelo con mejor rendimiento resultó ser el LightGBM recursivo con 7 retardos y variables de calendario. Una vez seleccionado el mejor modelo, se realizó una evaluación final sobre el conjunto de test (de julio de 2023 hasta el final de 2023), entrenando el modelo una única vez con todo el conjunto de entrenamiento (sin reentrenar) y evaluando la predicción a 7 días avanzando el origen de predicción día a día. Este modelo redujo en un 40\% el error del naïve estacional (obteniendo un MAE de 866.3 MW frente a 1444.2 MW) y con un sesgo prácticamente nulo (-28.6 MW, lo que indica que el modelo está sobreprediciendo de una forma mínima). Además, el modelo no mostró indicios de sobreajuste, manteniendo métricas casi idénticas entre validación y test, tanto en MASE (0.66 frente a 0.68) como en RMSE (1168.2 MW frente a 1169.9 MW).
 
-\section{Materiales y análisis exploratorio}
+% TODO: describir la estructura del informe o de los notebooks, si queda espacio al final.
 
-\subsection{Descripción de los datos}
+\section{Materiales}
 
-Se proporcionan dos ficheros del sistema peninsular, descargados de la API pública de REData, que cubren del 1 de enero de 2021 al 31 de diciembre de 2023:
-
-\begin{itemize}
-    \item \textit{ree\_horario.csv} (26\,280 filas, una por hora): la variable objetivo \textit{demanda\_real} y las variables \textit{demanda\_prevista} y \textit{demanda\_programada} (previsiones de REE), todas en MW (potencia media de la hora), y los precios \textit{precio\_spot} (mercado diario) y \textit{pvpc} (precio voluntario para el pequeño consumidor), en €/MWh.
-    \item \textit{ree\_generacion\_diaria.csv} (1095 filas, una por día): la energía generada por cada una de las 15 tecnologías, el total (\textit{gen\_generación\_total}) y \textit{gen\_fuel\_gas}, todas en MWh.
-\end{itemize}
-
-El EDA es descriptivo y se hace sobre la serie completa. Las decisiones que aprenden de los datos (por ejemplo, la imputación) se aplican en el preprocesado por separado sobre el entrenamiento y el test.
-
-\subsection{Calidad de los datos}
-
-La columna \textit{fecha\_hora} viene como texto en formato ISO 8601 con el desfase respecto a UTC (\texttt{+01:00} en invierno y \texttt{+02:00} en verano), por lo que se convierte a la zona \texttt{Europe/Madrid} para que cada hora quede asignada al mismo día natural que la generación diaria. No hay fechas duplicadas, ni horas ni días ausentes, y los dos ficheros cubren exactamente los mismos 1095 días, por lo que se pueden unir sin generar huecos. Los únicos días con un número de horas distinto de 24 son los seis cambios de hora (23 horas en marzo y 25 en octubre).
-
-Este último detalle condiciona cómo se pasa la demanda de horas a días. Como \textit{demanda\_real} es una potencia media horaria, sumar las horas daría la energía del día, pero los días de cambio de hora aparecerían un 4,2\,\% por debajo o por encima de lo normal por un efecto que no tiene que ver con el consumo. Por ello, la serie objetivo es la \textbf{media diaria} de la demanda, en MW.
-
-Los valores nulos son pocos, pero no son aleatorios, sino bloques seguidos:
+Se proporcionan dos ficheros del sistema peninsular, descargados de la API pública de REData, que cubren del 1 de enero de 2021 al 31 de diciembre de 2023 (1095 días), ambos con distinta frecuencia temporal y en diferentes unidades de medida:
 
 \begin{itemize}
-    \item \textit{demanda\_real} tiene 102 nulos (0,39\,\%), repartidos en seis bloques de exactamente 17 horas (de 04:00 a 20:00) en seis días concretos. Solo se conservan las horas de madrugada y de noche, que son las de menor consumo, por lo que agregar ignorando los nulos daría una demanda diaria muy inferior a la real. Hay que imputar \textbf{a nivel horario y antes de agregar}.
-    \item \textit{demanda\_prevista} y \textit{demanda\_programada} tienen seis bloques de 18 horas, que solo coinciden con un hueco de la demanda real el 22-05-2021. La previsión de REE sigue casi exactamente a la demanda real (error absoluto medio horario del 0,54\,\%), por lo que es la mejor candidata para rellenar los otros cinco bloques. Para el sexto se usa la misma hora de la semana anterior, aprovechando la estacionalidad semanal que se describe más adelante. El \textit{forward fill} se descartó porque congela durante 17 horas el valor de las 03:00 y elimina las horas punta.
-    \item \textit{pvpc} tiene un 13,79\,\% de nulos, concentrados en un único bloque del 1 de enero al 31 de mayo de 2021. Coincide con la entrada en vigor de la tarifa 2.0TD el 1 de junio de 2021, que cambió el cálculo del PVPC, así que es un hueco estructural que no tiene sentido imputar.
-    \item En la generación, \textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días y los diez valores restantes son $\pm 0{,}001$ MWh, por lo que no aporta información. \textit{gen\_carbón} y \textit{gen\_hidroeólica} tienen algunos días negativos, que no son errores: REE publica la generación neta y una central parada que consume de la red aparece con valor negativo. Por último, \textit{gen\_generación\_total} es exactamente la suma del resto de tecnologías.
+    \item \textit{ree\_horario.csv} (26280 registros, uno por hora): incluye la variable objetivo \textit{demanda\_real}, junto con las previsiones oficiales del operador (\textit{demanda\_prevista} y \textit{demanda\_programada}), todas medidas en megavatios (MW). Además, contiene los precios horarios de la electricidad, siendo el precio del mercado diario (\textit{precio\_spot}) y el Precio Voluntario para el Pequeño Consumidor (\textit{pvpc}), ambos expresados en €/MWh.
+    
+    \item \textit{ree\_generacion\_diaria.csv} (1095 registros, uno por día): incluye la energía diaria generada por 15 tecnologías de generación distintas, así como la generación total (\textit{gen\_generación\_total}) y la columna \textit{gen\_fuel\_gas}, todas expresadas en megavatios-hora (MWh) como energía acumulada en el día.
 \end{itemize}
 
-Para el resto del EDA se dejan como nulos los seis días con el hueco de 17 horas, de forma que quedan 1089 días válidos con una demanda media de 28\,685 MW, entre un mínimo de 20\,500 MW y un máximo de 36\,930 MW. La imputación definitiva se realiza en el preprocesado.
+Cabe destacar que el EDA se lleva a cabo sobre la serie completa para así analizar su tendencia, estacionalidades y estructura de autocorrelación. Sin embargo, para evitar la fuga de datos, cualquier transformación o imputación que dependa de los datos se aplicará en el preprocesado de manera estrictamente cronológica y aislada entre los conjuntos de entrenamiento y test.
 
-\subsection{Estructura de la serie objetivo}
+En cuanto a la calidad de los datos, la columna \textit{fecha\_hora} de \textit{ree\_horario.csv} viene como texto en formato ISO 8601 con el desfase respecto a UTC (\textit{+01:00} en invierno y \textit{+02:00} en verano), por lo que se convierte a la zona \textit{Europe/Madrid} para que cada hora quede asignada al mismo día natural que la generación diaria. No hay fechas duplicadas ni horas ni días ausentes y ambos ficheros cubren exactamente los mismos 1095 días, por lo que se pueden unir sin generar huecos temporales (sin que falten registros en la secuencia cronológica, al margen de los valores nulos de cada variable). Los únicos días con un número de horas distinto de 24 son los seis cambios de hora (23 horas en marzo y 25 en octubre).
+
+Este último detalle condiciona cómo se pasa la demanda de horas a días. Como \textit{demanda\_real} es una potencia media horaria, sumar las horas daría la energía del día, pero los días de cambio de hora aparecerían un 4.2\% por debajo o por encima de lo normal por un efecto que no tiene que ver con el consumo. Por ello, la serie objetivo es la media diaria de la demanda, en MW.
+
+En cuanto a los valores nulos, la mayoría de las variables están completas. La serie objetivo (\textit{demanda\_real}) apenas presenta un 0.39\% de nulos, mientras que \textit{gen\_fuel\_gas} carece de datos en prácticamente todo el histórico. Por su parte, \textit{pvpc} acumula un 13.79\% de nulos. Aunque en un problema convencional este porcentaje llevaría a plantearse el descarte de la variable, en series temporales hay que tener en cuenta la distribución de estos ausentes en el tiempo, ya que los bloques seguidos de nulos resultan mucho más problemáticos que los valores aislados. En este caso, dichos ausentes no son aleatorios, sino que se agrupan en bloques continuos:
+
+\begin{itemize}
+    \item \textbf{demanda\_real:} tiene 102 nulos (0.39\%), repartidos en seis bloques de exactamente 17 horas (de 04:00 a 20:00) en seis días concretos. Solo se conservan las horas de madrugada y de noche, que son las de menor consumo, por lo que agregar ignorando los nulos daría una demanda diaria muy inferior a la real. Hay que imputar a nivel horario y antes de agregar a escala diaria.
+
+    \item \textbf{demanda\_prevista y demanda\_programada:} Tienen 108 nulos (0.41\%), formando seis bloques de 18 horas, que solo coinciden con un hueco de la demanda real el 22-05-2021. La demanda prevista de REE sigue casi exactamente a la demanda real (error absoluto medio horario del 0.54\%), por lo que es la mejor candidata para rellenar cinco bloques de la demanda real. Para el sexto, al tener tanto la demanda prevista como la programada valores ausentes, se usa la misma hora de la semana anterior, aprovechando la estacionalidad semanal que se describe más adelante. El \textit{forward fill} se descartó porque congela durante 17 horas el valor de las 03:00 y elimina las horas punta. % TODO: ACORDARSE DE NOMBRAR QUE LOS DÍAS OBSERVADOS IMPUTADOS SE EXCLUYEN AL CALCULAR LAS MÉTRICAS DE ERROR. NO SE PONE AQUÍ, PERO CUANDO SE EXPLIQUE HAY QUE DECIRLO, SI ES QUE NO ESTÁ YA.
+
+    \item \textbf{pvpc:} Tiene un 13.79\% (3623 registros) de nulos, concentrados en un único bloque del 1 de enero al 31 de mayo de 2021. Coincide con la entrada en vigor de la tarifa 2.0TD el 1 de junio de 2021, que cambió el cálculo del PVPC, así que es un hueco estructural que no tiene sentido imputar. Como además correlaciona un 85\% con \textit{precio\_spot} (que sí está completo), se opta por descartarla.
+    
+    \item \textbf{Variables de generación:} En la generación, \textit{gen\_fuel\_gas} está vacía en 1085 de los 1095 días (más del 99\%) y los diez valores restantes son $\pm 0.001$ MWh, por lo que no aporta información. Las variables \textit{gen\_carbón} y \textit{gen\_hidroeólica} tienen algunos días negativos, que no son errores (REE mide la generación neta, por lo que si una central está parada pero sigue consumiendo electricidad de la red para su mantenimiento, aparece en negativo). Por último, \textit{gen\_generación\_total} es exactamente la suma del resto de tecnologías, por lo que es redundante.
+\end{itemize}
+
+Para el resto del EDA se dejan como nulos los seis días con el hueco de 17 horas, de forma que quedan 1089 días válidos con una demanda media de 28685 MW, entre un mínimo de 20500 MW y un máximo de 36930 MW. La imputación definitiva se realiza en la fase de preprocesamiento.
 
 \begin{figure}[H]
 \centering
@@ -84,15 +82,17 @@ Para el resto del EDA se dejan como nulos los seis días con el hueco de 17 hora
 \label{fig:serie}
 \end{figure}
 
-En la Fig.~\ref{fig:serie} se aprecian las tres características principales de la serie:
+En la Figura~\ref{fig:serie} se aprecian las tres características principales de la serie objetivo:
 
 \begin{itemize}
-    \item \textbf{Estacionalidad semanal} muy marcada. En el detalle se ve que la demanda es estable de lunes a viernes, baja el sábado, llega al mínimo el domingo y se recupera el lunes.
-    \item \textbf{Estacionalidad anual} con dos máximos, uno en invierno (calefacción e iluminación) y otro en verano (refrigeración), y mínimos en primavera y otoño.
-    \item \textbf{Tendencia ligeramente decreciente}: la media anual baja de 29\,456 MW en 2021 a 28\,652 MW en 2022 y 27\,945 MW en 2023 (un 5\,\% en dos años), lo que puede deberse al ahorro tras la crisis de precios de 2022 o al crecimiento del autoconsumo fotovoltaico, que no pasa por la red. Un modelo entrenado con los primeros años tenderá a sobreestimar si no recoge esta tendencia.
+    \item \textbf{Estacionalidad semanal muy marcada:} En el detalle se muestra que la demanda es estable de lunes a viernes, cae el sábado, llega al mínimo el domingo y se recupera el lunes. Este comportamiento se cumple en todos los ciclos semanales del detalle.
+
+    \item \textbf{Estacionalidad anual:} Presenta dos picos de consumo máximo a lo largo del año, uno en invierno (calefacción e iluminación) y otro en verano (refrigeración) y mínimos en primavera y otoño, donde las temperaturas suelen ser más suaves.
+
+    \item \textbf{Tendencia ligeramente decreciente:} La media anual baja de 29456 MW en 2021 a 28652 MW en 2022 y 27945 MW en 2023 (un 5\% en dos años), lo que puede deberse al ahorro tras la crisis de precios de 2022 o al crecimiento del autoconsumo fotovoltaico, que no pasa por la red. Un modelo entrenado con los primeros años tenderá a sobreestimar si no recoge esta tendencia, ya que tomará como referencia los niveles de consumo más elevados de los primeros años.
 \end{itemize}
 
-También aparecen episodios puntuales: el pico de enero de 2021 (borrasca Filomena y ola de frío posterior), las caídas de la Semana Santa y la de Navidad, cuando la demanda media del 24 de diciembre al 6 de enero cae un 19,3\,\% (2021-22) y un 14,0\,\% (2022-23) respecto a la semana laborable previa.
+También aparecen episodios puntuales: el pico de enero de 2021 (borrasca Filomena y ola de frío posterior), las caídas de la Semana Santa y la de Navidad, cuando la demanda media del 24 de diciembre al 6 de enero cae un 19.3\% (2021-22) y un 14\% (2022-23) respecto a la semana laborable previa.
 
 \begin{figure}[H]
 \centering
@@ -101,26 +101,26 @@ También aparecen episodios puntuales: el pico de enero de 2021 (borrasca Filome
 \label{fig:distribucion}
 \end{figure}
 
-La Fig.~\ref{fig:distribucion} muestra una distribución unimodal y bastante simétrica, cuya cola izquierda la forman los domingos y los festivos, no errores en los datos. De martes a jueves la demanda ronda los 30\,000 MW, el sábado baja un 10,5\,\% respecto a un laborable y el domingo un 16,4\,\%. Por meses, los máximos están en enero y julio y los mínimos en abril, mayo y octubre, y abril es el mes con mayor dispersión porque en él suele caer la Semana Santa.
+La Figura~\ref{fig:distribucion} muestra una distribución unimodal y bastante simétrica, cuya cola izquierda la forman los domingos y los festivos, no errores en los datos. De martes a jueves la demanda ronda los 30000 MW, el sábado baja un 10.5\% respecto a un laborable y el domingo un 16.4\%. Por meses, los máximos están en enero y julio y los mínimos en abril, mayo y octubre. Abril es el mes con mayor dispersión porque en él suele caer la Semana Santa.
 
-Los festivos nacionales (obtenidos con la librería \textit{holidays}) que caen entre semana tienen una demanda prácticamente igual a la de un domingo: 24\,970 MW de media en los 23 días de este tipo, un 16,6\,\% menos que un laborable. Al conocerse con antelación, el calendario de festivos puede usarse para todo el horizonte sin fuga de información. Sin embargo, la librería no incluye los festivos trasladados (como el 26-12-2022) ni los autonómicos que afectan a gran parte del país (Jueves Santo y Lunes de Pascua), que, como se verá, aparecen como atípicos.
-
-\subsection{Autocorrelación}
+Los festivos nacionales que caen entre semana tienen una demanda prácticamente igual a la de un domingo (24970 MW de media en los 23 días de este tipo, un 16.6\% menos que un laborable). Al conocerse con antelación, el calendario de festivos puede usarse para todo el horizonte sin fuga de información. Sin embargo, la librería \textit{holidays} solo incluye los festivos nacionales, no recoge los que se trasladan al lunes (como el 26-12-2022) ni festivos autonómicos que afectan a casi todo el país (como Jueves Santo o Lunes de Pascua), que, como se verá más adelante, aparecerán como valores atípicos.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{eda_acf_pacf.png}
-\caption{Autocorrelación (ACF) y autocorrelación parcial (PACF) de la demanda diaria, con la banda de confianza del 95\,\%.}
+\caption{Autocorrelación (ACF) y autocorrelación parcial (PACF) de la demanda diaria, con la banda de confianza del 95\%.}
 \label{fig:acf}
 \end{figure}
 
-La ACF de la Fig.~\ref{fig:acf} repunta en los múltiplos de 7 (0,79 en el retardo 7, 0,68 en el 14 y 0,62 en el 21), por encima incluso del retardo 1 (0,70): la demanda de un día se parece más a la del mismo día de la semana anterior que a la de ayer, lo que confirma la estacionalidad semanal ($m=7$). Además, la ACF decrece muy despacio, algo propio de una serie con cambios lentos de nivel. La PACF, que mide la información propia de cada retardo descontando la de los intermedios, es muy grande en los retardos 1 (0,70), 6 (0,54), 7 (0,41) y 8 ($-0{,}61$), y tiene valores significativos más pequeños hasta el 15. Por tanto, los retardos 1 a 7 son imprescindibles para que el modelo vea la semana completa y conviene probar hasta 14 o 15. El número final se decide con validación en la selección de variables.
+Para determinar qué valores pasados (retardos) necesita el modelo, se analizan la función de autocorrelación (ACF) y la de autocorrelación parcial (PACF), representadas en la Figura~\ref{fig:acf}. La ACF mide la correlación total entre la demanda actual y la de hace $k$ días, sin filtrar el impacto que hayan podido tener los días intermedios. En cambio, la PACF aísla la correlación directa entre ambos días, eliminando la influencia de los retardos que quedan en medio, es decir, indica si conocer el dato de hace $k$ días aporta información nueva si ya conocemos los días más recientes. En ambos gráficos, la banda azul marca el intervalo de confianza del 95\%, de forma que cualquier barra que sobresalga de ella representa una correlación estadísticamente significativa y no mero ruido aleatorio.
 
-\subsection{Descomposición y atípicos}
+Al observar la ACF en la Figura~\ref{fig:acf}, destacan repuntes en los múltiplos de 7 (0.79 en el retardo 7, 0.68 en el 14 y 0.62 en el 21), con valores que incluso superan al del retardo 1 (0.70). Esto demuestra que el consumo de un día se parece más al del mismo día de la semana anterior que al del día de ayer, confirmando la fuerte estacionalidad semanal de la serie ($m=7$). Además, la ACF decrece muy despacio, un comportamiento típico en series que presentan cambios lentos de nivel o tendencia. La PACF es muy grande en los retardos 1 (0.70), 6 (0.54), 7 (0.41) y 8 (-0.61) y tiene valores significativos más pequeños hasta el retardo 15. Esto indica que los retardos del 1 al 7 son imprescindibles para que el modelo vea la estructura de la semana completa y conviene probar hasta 14 o 15. El número final se decide con validación en la selección de variables.
 
-Se elige una descomposición \textbf{aditiva}, ya que la oscilación semanal se mantiene en torno a 5000--6000 MW durante todo el año. Se comprobó que la amplitud de cada semana apenas crece con su nivel (correlación de 0,25), y la amplitud relativa al nivel tiene incluso correlación negativa ($-0{,}14$), al contrario de lo que ocurriría en un modelo multiplicativo, en el que la amplitud crece en proporción al nivel.
+Para esta serie se elige una descomposición aditiva, ya que la oscilación semanal se mantiene bastante constante a lo largo de todo el año, oscilando entre los 5000 y 6000 MW. Al comprobar si esa oscilación depende de la demanda media (nivel) de cada semana, se obtiene una correlación muy baja (0.25), lo que demuestra que la amplitud de la semana apenas cambia aunque la demanda media suba en los meses de invierno o verano. Además, al dividir esa amplitud entre la demanda media para observar su peso relativo, la correlación resulta incluso negativa (-0.14). Esto confirma que la oscilación no crece en proporción al nivel medio de la serie, descartando así el uso de un modelo multiplicativo.
 
-La descomposición clásica con periodo 7 \cite{seabold2010statsmodels} da el perfil medio de la semana (de $+1325$ a $+1408$ MW de martes a jueves, $-1898$ MW el sábado y $-3676$ MW el domingo), pero su tendencia es una media móvil de 7 días que conserva también la estacionalidad anual. Por ello se ha usado además MSTL \cite{bandara2021mstl}, que separa las dos estacionalidades (7 y 365 días) de la tendencia (Fig.~\ref{fig:mstl}).
+En primer lugar, se aplicó la descomposición clásica con periodo semanal \cite{seabold2010statsmodels} bajo el modelo aditivo ($y_t = T_t + S_t + R_t$), separando la demanda eléctrica en tres componentes, siendo la tendencia (muestra si el consumo crece o decrece) la estacionalidad (muestra el patrón cíclico que se repite cada 7 días) y el residuo (contiene las variaciones aleatorias o impredecibles que quedan tras restar la tendencia y la estacionalidad)
+
+Sin embargo, la descomposición clásica tiene una limitación importante, ya que calcula la tendencia mediante una media móvil centrada de 7 días, lo que elimina el ciclo semanal pero deja atrapada dentro de la tendencia la estacionalidad anual (los picos de verano e invierno), mezclándose con la evolución de la demanda. Es por ello que se ha usado además MSTL \cite{bandara2021mstl}, que separa las dos estacionalidades (7 y 365 días) de la tendencia (Figura ~\ref{fig:mstl}) y permite aislar la verdadera tendencia correctamente.
 
 \begin{figure}[H]
 \centering
@@ -129,24 +129,28 @@ La descomposición clásica con periodo 7 \cite{seabold2010statsmodels} da el pe
 \label{fig:mstl}
 \end{figure}
 
-Para medir el peso de cada componente se usan las fuerzas de la tendencia y de la estacionalidad \cite{hyndman2021fpp3}, que valen entre 0 (la componente no destaca sobre el residuo) y 1 (domina sobre él):
+Para medir el peso de cada componente se usan las fuerzas de la tendencia y de la estacionalidad \cite{hyndman2021fpp3}, que comparan la varianza del residuo ($R_t$) con la de la suma de la componente y el residuo, y valen entre 0 (la componente no destaca sobre el residuo) y 1 (domina sobre él):
+
 \begin{equation}
 F_T = \max\left(0,\ 1 - \frac{\mathrm{Var}(R_t)}{\mathrm{Var}(T_t + R_t)}\right), \qquad F_S = \max\left(0,\ 1 - \frac{\mathrm{Var}(R_t)}{\mathrm{Var}(S_t + R_t)}\right).
 \end{equation}
 
-Con MSTL, las estacionalidades semanal ($F_S=0{,}88$) y anual ($F_S=0{,}90$) son muy fuertes, mientras que la tendencia pesa bastante menos ($F_T=0{,}51$, frente al 0,90 de la descomposición clásica, que incluía el ciclo anual). La tendencia baja de unos 29\,600 MW a principios de 2021 a unos 27\,900 MW en 2023 y después se aplana. Estos valores son orientativos, ya que con solo tres ciclos anuales la componente anual absorbe también parte de los festivos de fecha fija y de los episodios puntuales.
+Con MSTL, las estacionalidades semanal ($F_S=0.88$) y anual ($F_S=0.90$) son muy fuertes, mientras que la tendencia pesa bastante menos ($F_T=0.51$ frente al 0.90 de la descomposición clásica, que incluía el ciclo anual). La tendencia baja de unos 29600 MW a principios de 2021 a unos 27900 MW en 2023 y después se aplana. Estos valores son orientativos, ya que con solo tres ciclos anuales la componente anual absorbe también parte de los festivos de fecha fija y de los eventos puntuales.
 
-Los días con un residuo superior a tres desviaciones típicas en la descomposición clásica son 25, todos con residuo negativo y casi todos festivos nacionales, más el 24-12-2021, el Jueves Santo de 2022 y el 26-12-2022. En MSTL destacan el desfase de la Semana Santa entre años y la ola de calor de mediados de junio de 2022. Ninguno de ellos es un error de medida, sino días reales que el modelo debe aprender a predecir, por lo que \textbf{no se eliminan} y se justifica la necesidad de incluir variables de festivos en el modelo.
+Por último, se realiza un análisis de los residuos. Los días con un residuo superior a tres desviaciones típicas en la descomposición clásica son 25, todos con residuo negativo y casi todos festivos nacionales, más el 24-12-2021, el Jueves Santo de 2022 y el 26-12-2022. En MSTL destacan el desfase de la Semana Santa entre años y la ola de calor de mediados de junio de 2022. Ninguno de ellos es un error de medida, sino días reales que el modelo debe aprender a predecir, por lo que no se eliminan,  pero sí justifican la necesidad de incluir los festivos como variable exógena, ya que los retardos por sí solos no pueden anticipar si, por ejemplo, un miércoles cualquiera el consumo se desploma como si fuera domingo.
 
-\subsection{Transformación y estacionariedad}
+Para decidir si conviene una transformación de potencia (Box-Cox, logaritmo o raíz cuadrada), el objetivo es estabilizar la varianza, es decir, verificar si el tamaño de las oscilaciones depende del nivel de demanda (y no comparar varianzas globales, que bajan por simple cambio de escala). Se calculó para cada mes el nivel medio y la desviación típica de la serie. La desviación apenas depende del nivel ($r=0.36$ en la serie original). Aunque la raíz cuadrada ($r=0.18$) y el logaritmo ($r=-0.03$) reducen esa correlación, el cociente entre la desviación máxima y la mínima sigue siendo de 1.9 en los tres casos (la dispersión de cada mes la marcan sus festivos y puentes, no su nivel). El $\lambda$ de Box-Cox \cite{boxcox1964} estimado es 1.60, lejos de valores útiles como 0 o 0.5, por lo que no se transforma la serie, lo que encaja con haber elegido una descomposición aditiva.
 
-Para decidir si conviene una transformación de potencia, se calculó para cada mes el nivel medio y la desviación típica de la serie. La desviación apenas depende del nivel ($r=0{,}36$ en la serie original), y aunque la raíz cuadrada ($r=0{,}18$) y el logaritmo ($r=-0{,}03$) reducen esa correlación, el cociente entre la desviación máxima y la mínima sigue siendo de 1,9 en los tres casos: la dispersión de cada mes la marcan sus festivos y puentes, no su nivel. El $\lambda$ de Box-Cox \cite{boxcox1964} estimado es 1,60, lejos de cualquier transformación útil, por lo que \textbf{no se transforma la serie}, en coherencia con la elección del modelo aditivo.
+En cuanto a la media, el objetivo es comprobar si la serie es estacionaria, es decir, si sus parámetros estadísticos no varían con el tiempo, puesto que una serie estacionaria es más sencilla de predecir. Para ello se combinan el test de Dickey-Fuller Aumentado (ADF \cite{dickey1979}), cuya hipótesis nula ($H_0$) es la presencia de raíz unitaria (serie no estacionaria), y el test KPSS \cite{kwiatkowski1992}, cuya hipótesis nula ($H_0$) es que la serie sí es estacionaria. En la demanda original ambos rechazan su hipótesis nula ($p=0.0002$ en ADF y $p\le0.01$ en KPSS). Esta contradicción se explica porque la serie no se comporta como un paseo aleatorio (lo que descarta el ADF), pero su media no permanece constante (como detecta el KPSS), ya que se desplaza continuamente con la tendencia y la estacionalidad anual.
 
-En cuanto a la estacionariedad, en la serie original el contraste ADF \cite{dickey1979} rechaza la raíz unitaria ($p=0{,}0002$), pero el KPSS \cite{kwiatkowski1992} rechaza también que la serie sea estacionaria ($p\le0{,}01$). Esta discrepancia indica que no se trata de un paseo aleatorio, pero que su media se desplaza con la tendencia y la estacionalidad anual. Con la primera diferencia o con la diferencia de 7 días, ambos contrastes concluyen que la serie es estacionaria. La diferencia de orden 1 deja una distribución con tres modos por los saltos del fin de semana y conserva picos de autocorrelación de 0,8 cada 7 días, mientras que la de orden 7 deja una distribución unimodal centrada en cero. Como el parámetro \texttt{differentiation} de \textit{skforecast} solo admite diferencias no estacionales, se valorará con validación si conviene diferenciar, y en cualquier caso el modelo deberá contar con los retardos semanales.
+Para intentar corregir esta no estacionariedad, los métodos más habituales son las transformaciones de potencia para estabilizar la varianza (que anteriormente se descartaron) y la diferenciación, que busca estabilizar la media eliminando la tendencia o la estacionalidad según el orden aplicado. 
 
-\subsection{Variables exógenas}
 
-Para cada variable diaria (las horarias se agregan con su media) se calculó la correlación de Pearson con la demanda del mismo día y con la de 1 y 7 días después, que son el primer y el último paso del horizonte (Tabla~\ref{tab:exogenas}). La relevante es la correlación con los días futuros, porque en el día $t$ solo se conoce lo ocurrido hasta $t$.
+% TODO: SI HAY ESPACIO AL FINAL, SE PODRÍA AQUÍ AÑADIR UNA IMAGEN SOBRE LO QUE SE EXPLICA DEBAJO (eda_diferenciacion_hist.png y eda_diferenciacion_acf)
+
+Al aplicar los contrastes ADF y KPSS sobre las series ya diferenciadas, tanto con la diferencia de primer orden (restar el día anterior) como con la de orden 7 (restar el mismo día de la semana anterior), ambos confirman que la serie se vuelve estacionaria. Sin embargo, el análisis de su distribución y de su función de autocorrelación (ACF) demuestra que no quedan igual de limpias. La diferencia de orden 1 deja una distribución con tres modas por los saltos del fin de semana y conserva picos de autocorrelación de 0.8 cada 7 días, mientras que la de orden 7 sí elimina el ciclo y deja una campana simétrica centrada en cero. Como el parámetro \textit{differentiation} de \textit{skforecast} solo admite diferencias regulares, se decidió comprobar en validación si realmente compensa diferenciar o si introduce ruido, asegurando en cualquier caso que el modelo cuente con retardos semanales clave.
+
+Para cada variable diaria (las horarias se agregan con su media) se calculó la correlación de Pearson con la demanda del mismo día y con la de 1 y 7 días después, que son el primer y el último paso del horizonte (Tabla~\ref{tab:exogenas}). La relevante es la correlación con los días futuros, ya que en el día $t$ solo se conoce lo ocurrido hasta el instante $t$.
 
 \begin{table}[H]
 \centering
@@ -156,30 +160,39 @@ Para cada variable diaria (las horarias se agregan con su media) se calculó la 
 \toprule
 Variable & $t$ & $t+1$ & $t+7$ \\
 \midrule
-\textit{demanda\_real} (la propia serie) & 1,000 & 0,701 & 0,793 \\
-\textit{demanda\_prevista} y \textit{demanda\_programada} & 0,999 & 0,699 & 0,795 \\
-\textit{gen\_generación\_total} & 0,737 & 0,529 & 0,561 \\
-\textit{pvpc} & 0,385 & 0,290 & 0,293 \\
-\textit{gen\_ciclo\_combinado} & 0,380 & 0,286 & 0,260 \\
-\textit{precio\_spot} & 0,203 & 0,143 & 0,140 \\
+\textit{demanda\_real} (la propia serie) & 1.000 & 0.701 & 0.793 \\
+\textit{demanda\_prevista} y \textit{demanda\_programada} & 0.999 & 0.699 & 0.795 \\
+\textit{gen\_generación\_total} & 0.737 & 0.529 & 0.561 \\
+\textit{pvpc} & 0.385 & 0.290 & 0.293 \\
+\textit{gen\_ciclo\_combinado} & 0.380 & 0.286 & 0.260 \\
+\textit{precio\_spot} & 0.203 & 0.143 & 0.140 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Las previsiones de REE son del mismo día y se publican la víspera: desde el día $t$ no se conocen las de $t+2,\dots,t+7$, por lo que usarlas como exógenas futuras supondría una \textbf{fuga de información}, y retrasadas aportan lo mismo que la propia demanda retrasada. La generación total cubre la demanda del mismo día, pero con 1 o 7 días de retraso aporta menos que la propia serie, y las tecnologías por separado tienen correlaciones con la demanda futura de $|r|\le0{,}29$, ya que dependen sobre todo del viento, el sol y el agua. Los precios apenas se relacionan con la demanda, en parte porque en 2022 se dispararon con la crisis del gas sin que lo hiciera la demanda, y el \textit{pvpc} está muy correlacionado con el \textit{precio\_spot} (0,85) y le faltan los primeros cinco meses. Por tanto, la información útil está a priori en la propia serie retrasada y en las variables de calendario, mientras que los precios y la generación solo podrían entrar retrasados, algo que se comprueba en la selección de variables.
+Las previsiones de REE son del mismo día y se publican la víspera. Desde el día $t$ no se conocen las de $t+2,\dots,t+7$, por lo que usarlas como exógenas futuras supondría una fuga de datos. Además, si se usan de forma retrasada aportan lo mismo que los retardos de la propia demanda. La generación total cubre la demanda del mismo día, pero con 1 o 7 días de retraso aporta bastante menos que la propia serie. Al comprobar las generaciones por separado, tienen correlaciones con la demanda futura de $|r|\le0.29$, ya que dependen sobre todo del viento, el sol y el agua. Los precios apenas se relacionan con la demanda, en parte porque en 2022 se dispararon con la crisis del gas sin que lo hiciera la demanda, y el \textit{pvpc} está muy correlacionado con el \textit{precio\_spot} (0.85), por lo que no aporta informaicón nueva (y le faltan los primeros cinco meses). Por tanto, la información útil está a priori en la propia serie retrasada y en las variables de calendario, mientras que los precios y la generación solo podrían entrar retrasados, algo que se comprueba en la selección de variables.
 
 \subsection{Conclusiones del análisis exploratorio}
 
-Del EDA se extraen las siguientes decisiones para las siguientes fases:
+% TODO: No estoy seguro de si siguiendo la estructura de apartados que hay que seguir de la plantilla habría que dejar este bloque así o mover algunas explicaciones a otro lado, como por ejemplo mover el 3, 5, 6 a modelado.
+
+Del análisis exploratorio se extraen las siguientes conclusiones y puntos de partida para las siguientes fases:
 
 \begin{enumerate}
-    \item La serie objetivo es la media diaria de \textit{demanda\_real} en MW, calculada tras imputar a nivel horario los seis bloques de 17 horas con la previsión de REE o, si no existe, con la misma hora de la semana anterior. Se descartan \textit{gen\_fuel\_gas}, por estar vacía, y las previsiones de REE como predictoras, por fuga de información.
-    \item La serie tiene dos estacionalidades fuertes (semanal y anual) y una tendencia suave a la baja. Se modela de forma aditiva, sin transformación de potencia, y los atípicos (festivos, Semana Santa y episodios meteorológicos) se conservan.
-    \item Los predictores candidatos son los retardos 1 a 7, ampliables hasta 14 o 15, y las variables de calendario conocidas de antemano: día de la semana, festivos y época del año.
-    \item Por la fuerza de la estacionalidad semanal, la referencia que deben superar los modelos es el modelo ingenuo estacional, que predice cada día con el valor del mismo día de la semana anterior. Al tratarse de una serie con tendencia, la validación debe respetar el orden temporal mediante \textit{backtesting}.
+    \item \textbf{Serie objetivo e imputación:} La serie objetivo será la media diaria de \textit{demanda\_real} (en MW), calculada tras imputar a nivel horario los seis bloques de 17 horas (cinco con la previsión de REE y el restante con la misma hora de la semana anterior). Esta agregación evita que los días con cambio de hora distorsionen la serie.
+
+    \item \textbf{Variables descartadas:} Se eliminan de forma definitiva \textit{gen\_fuel\_gas} por carecer de datos, \textit{pvpc} por su hueco estructural de cinco meses, \textit{gen\_generación\_total} por ser redundante y las previsiones horarias de REE como variables exógenas para evitar fuga de información.
+
+    \item \textbf{Transformaciones y diferenciación:} La demanda presenta una fuerte estacionalidad semanal y anual con tendencia suave descendente de comportamiento aditivo. Al no depender la dispersión del nivel medio, se descartan transformaciones de potencia. Respecto a la media, el EDA sugiere que la diferenciación de orden 1 no limpia el ciclo semanal, por lo que la hipótesis de partida es no diferenciar y confiar en los retardos y el calendario, lo cual se comprobará en el modelado.
+
+    \item \textbf{Valores atípicos:} Los residuos extremos coinciden con festivos, puentes y episodios meteorológicos. Como representan consumo real y no fallos de registro, se conservan en la serie, ya que son precisamente los escenarios críticos que el modelo debe aprender a anticipar
+
+    \item \textbf{Predictores candidatos:} Se contemplan los retardos 1 a 7 de la demanda (ampliables a 14 o 15) y variables de calendario conocidas de antemano. Como la generación y los precios muestran una correlación débil con la demanda futura, se evaluará en el modelado (selección de variables) si su inclusión aporta valor real antes de descartarlos definitivamente.
+
+    \item \textbf{Modelo base:} Debido a la fuerza del ciclo semanal, el modelo de referencia (baseline) que deben superar los tres modelos seleccionados para la práctica es el naïve estacional ($m=7$).
 \end{enumerate}
 
-\section{Preprocesado}
+\section{Metodología}
 
 El preprocesado aplica las decisiones del EDA y deja preparados los conjuntos de entrenamiento y de test. Se sigue el procedimiento de los cuadernos de la asignatura: primero se registran los días con medida real, después se hace la partición y, por último, se imputa cada parte por separado y solo con información pasada, para que el test no influya en ninguna decisión tomada con los datos.
 
